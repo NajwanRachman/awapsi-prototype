@@ -11,19 +11,19 @@
 @section('content')
 <div class="space-y-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p class="text-xs text-[#64748B]">Dokumentasi kejadian khusus atau tindakan kriminal selama pertandingan (BR-08).</p>
+        <p class="text-xs text-[#787774]">Dokumentasi kejadian khusus atau tindakan kriminal selama pertandingan (BR-08).</p>
         @can('create', App\Models\LaporanKhusus::class)
-            <a href="{{ route('laporan-khusus.create') }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold shadow-xs">
+            <a href="{{ route('laporan-khusus.create') }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold ">
                 + Buat Laporan Khusus
             </a>
         @endcan
     </div>
 
-    <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
+    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="bg-[#F8FAF8] border-b border-[#E2E8F0] text-xs font-semibold text-slate-600">
+                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Jenis Kejadian</th>
                         <th class="px-4 py-3">Pertandingan</th>
@@ -34,14 +34,14 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($laporanList as $lk)
-                        <tr class="hover:bg-[#F8FAF8]">
+                        <tr class="hover:bg-[#FBFBFA]">
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $lk->tanggal_laporan->format('d M Y') }}</td>
-                            <td class="px-4 py-3 font-semibold text-[#172B21]">{{ $lk->jenis_kejadian }}</td>
+                            <td class="px-4 py-3 font-semibold text-[#111111]">{{ $lk->jenis_kejadian }}</td>
                             <td class="px-4 py-3 text-xs text-slate-700">{{ $lk->pertandingan->tajuk }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $lk->pelapor->name }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$lk->status_laporan" /></td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('laporan-khusus.show', $lk) }}" class="text-xs font-semibold text-[#166534] hover:underline">Detail</a>
+                                <a href="{{ route('laporan-khusus.show', $lk) }}" class="text-xs font-semibold text-[#111111] hover:underline">Detail</a>
                             </td>
                         </tr>
                     @empty
@@ -51,7 +51,7 @@
             </table>
         </div>
         @if($laporanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
+            <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $laporanList->links() }}</div>
         @endif
     </div>
 </div>

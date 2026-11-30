@@ -11,26 +11,26 @@
 @section('content')
 <div class="space-y-5">
     @if(!auth()->user()->isWasit())
-        <form method="GET" action="{{ route('riwayat-penugasan.index') }}" class="bg-white p-4 rounded-xl border border-[#E2E8F0] flex flex-wrap gap-3 items-center">
+        <form method="GET" action="{{ route('riwayat-penugasan.index') }}" class="bg-white p-4 rounded-xl border border-[#EAEAEA] flex flex-wrap gap-3 items-center">
             <select name="wasit_id" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
                 <option value="">Semua Wasit</option>
                 @foreach($wasitList as $w)
                     <option value="{{ $w->id }}" @selected(request('wasit_id') == $w->id)>{{ $w->user->name }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold cursor-pointer">Filter</button>
-            <a href="{{ route('riwayat-penugasan.index') }}" class="px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-slate-600">Reset</a>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#111111] text-white text-xs font-semibold cursor-pointer">Filter</button>
+            <a href="{{ route('riwayat-penugasan.index') }}" class="px-3 py-2 rounded-lg border border-[#EAEAEA] text-xs font-semibold text-slate-600">Reset</a>
         </form>
     @endif
 
-    <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-[#E2E8F0] text-xs text-[#64748B]">
+    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#EAEAEA] text-xs text-[#787774]">
             Catatan: Penugasan dihitung <strong>Terlaksana</strong> apabila Match Summary berstatus <strong>Terdokumentasi</strong> (BR-09).
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="bg-[#F8FAF8] border-b border-[#E2E8F0] text-xs font-semibold text-slate-600">
+                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Wasit</th>
                         <th class="px-4 py-3">Peran</th>
@@ -41,9 +41,9 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($riwayatList as $r)
-                        <tr class="hover:bg-[#F8FAF8]">
+                        <tr class="hover:bg-[#FBFBFA]">
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $r->tanggal_kegiatan }}</td>
-                            <td class="px-4 py-3 text-xs font-semibold text-[#172B21]">{{ $r->wasit->user->name }}</td>
+                            <td class="px-4 py-3 text-xs font-semibold text-[#111111]">{{ $r->wasit->user->name }}</td>
                             <td class="px-4 py-3 text-xs text-slate-700">{{ $r->peran_wasit }}</td>
                             <td class="px-4 py-3 text-xs text-slate-800">{{ $r->nama_kegiatan }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$r->suratTugas->status_surat" /></td>
@@ -62,7 +62,7 @@
             </table>
         </div>
         @if($riwayatList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $riwayatList->links() }}</div>
+            <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $riwayatList->links() }}</div>
         @endif
     </div>
 </div>

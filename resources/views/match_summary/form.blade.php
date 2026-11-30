@@ -5,9 +5,9 @@
 
 @section('breadcrumb')
     <span>/</span>
-    <a href="{{ route('match-summary.index') }}" class="hover:text-[#166534]">Match Summary</a>
+    <a href="{{ route('match-summary.index') }}" class="hover:text-[#111111]">Match Summary</a>
     <span>/</span>
-    <span class="text-[#172B21] font-semibold">{{ $laporan ? 'Edit' : 'Buat' }}</span>
+    <span class="text-[#111111] font-semibold">{{ $laporan ? 'Edit' : 'Buat' }}</span>
 @endsection
 
 @section('content')
@@ -40,24 +40,24 @@
     @endif
 
     {{-- A. Informasi Pertandingan (Otomatis dari Penugasan) --}}
-    <div class="aw-card p-5 border-l-4 border-l-[#166534]">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-[#166534] mb-2">A. Informasi Pertandingan</div>
+    <div class="aw-card p-5 ">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-2">A. Informasi Pertandingan</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
-                <span class="text-[#64748B] block">Kompetisi</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->kompetisi->nama_kompetisi }}</span>
+                <span class="text-[#787774] block">Kompetisi</span>
+                <span class="font-bold text-[#111111]">{{ $ptg->kompetisi->nama_kompetisi }}</span>
             </div>
             <div>
-                <span class="text-[#64748B] block">Tanggal &amp; Kick-off</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->tanggal_pertandingan->format('d M Y') }} ({{ substr($ptg->jam_kick_off, 0, 5) }})</span>
+                <span class="text-[#787774] block">Tanggal &amp; Kick-off</span>
+                <span class="font-bold text-[#111111]">{{ $ptg->tanggal_pertandingan->format('d M Y') }} ({{ substr($ptg->jam_kick_off, 0, 5) }})</span>
             </div>
             <div>
-                <span class="text-[#64748B] block">Lokasi / Stadion</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->stadion->nama_stadion }}</span>
+                <span class="text-[#787774] block">Lokasi / Stadion</span>
+                <span class="font-bold text-[#111111]">{{ $ptg->stadion->nama_stadion }}</span>
             </div>
             <div>
-                <span class="text-[#64748B] block">Tim Tuan Rumah vs Tamu</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->timA->nama_tim }} vs {{ $ptg->timB->nama_tim }}</span>
+                <span class="text-[#787774] block">Tim Tuan Rumah vs Tamu</span>
+                <span class="font-bold text-[#111111]">{{ $ptg->timA->nama_tim }} vs {{ $ptg->timB->nama_tim }}</span>
             </div>
         </div>
     </div>
@@ -71,24 +71,24 @@
         @endif
 
         {{-- Perangkat Wasit Pertandingan (Diisi Wasit Utama) --}}
-        <div class="pb-5 border-b border-[#E2E8F0]">
-            <h3 class="text-sm font-bold text-[#172B21] mb-1">Perangkat Pertandingan</h3>
-            <p class="text-xs text-[#64748B] mb-3">Wasit Utama mengisi nama Asisten Wasit 1, Asisten Wasit 2, dan Wasit Pengganti yang bertugas.</p>
+        <div class="pb-5 border-b border-[#EAEAEA]">
+            <h3 class="text-sm font-bold text-[#111111] mb-1">Perangkat Pertandingan</h3>
+            <p class="text-xs text-[#787774] mb-3">Wasit Utama mengisi nama Asisten Wasit 1, Asisten Wasit 2, dan Wasit Pengganti yang bertugas.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Wasit Utama (Pelapor)</label>
-                    <input type="text" value="{{ auth()->user()->name }}" readonly class="aw-input bg-[#F8FAF8] text-[#64748B] cursor-not-allowed">
+                    <label class="block font-semibold text-[#787774] mb-1">Wasit Utama (Pelapor)</label>
+                    <input type="text" value="{{ auth()->user()->name }}" readonly class="aw-input bg-[#FBFBFA] text-[#787774] cursor-not-allowed">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Asisten Wasit 1 *</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Asisten Wasit 1 *</label>
                     <input type="text" name="asisten_wasit_1" value="{{ old('asisten_wasit_1', $laporan->asisten_wasit_1 ?? ($perangkatDefault['asisten_wasit_1'] ?? '')) }}" required placeholder="Nama Asisten Wasit 1" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Asisten Wasit 2 *</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Asisten Wasit 2 *</label>
                     <input type="text" name="asisten_wasit_2" value="{{ old('asisten_wasit_2', $laporan->asisten_wasit_2 ?? ($perangkatDefault['asisten_wasit_2'] ?? '')) }}" required placeholder="Nama Asisten Wasit 2" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Wasit Pengganti (Cadangan)</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Wasit Pengganti (Cadangan)</label>
                     <input type="text" name="wasit_pengganti" value="{{ old('wasit_pengganti', $laporan->wasit_pengganti ?? ($perangkatDefault['wasit_pengganti'] ?? '')) }}" placeholder="Nama Wasit Pengganti" class="aw-input">
                 </div>
             </div>
@@ -96,60 +96,60 @@
 
         {{-- B. Hasil Pertandingan --}}
         <div>
-            <h3 class="text-sm font-bold text-[#172B21] mb-1">B. Hasil Pertandingan</h3>
-            <p class="text-xs text-[#64748B] mb-4">Skor akhir tim tuan rumah dan tim tamu wajib diisi. Informasi pencetak gol bersifat opsional.</p>
+            <h3 class="text-sm font-bold text-[#111111] mb-1">B. Hasil Pertandingan</h3>
+            <p class="text-xs text-[#787774] mb-4">Skor akhir tim tuan rumah dan tim tamu wajib diisi. Informasi pencetak gol bersifat opsional.</p>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $ptg->timA->nama_tim }} *</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Skor Akhir {{ $ptg->timA->nama_tim }} *</label>
                     <input type="number" min="0" name="skor_akhir_a" value="{{ old('skor_akhir_a', $laporan->skor_akhir_a ?? 0) }}" required class="aw-input font-bold text-base">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $ptg->timB->nama_tim }} *</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Skor Akhir {{ $ptg->timB->nama_tim }} *</label>
                     <input type="number" min="0" name="skor_akhir_b" value="{{ old('skor_akhir_b', $laporan->skor_akhir_b ?? 0) }}" required class="aw-input font-bold text-base">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 ({{ $ptg->timA->singkatan ?? 'Tim A' }})</label>
+                    <label class="block font-semibold text-[#787774] mb-1">Babak 1 ({{ $ptg->timA->singkatan ?? 'Tim A' }})</label>
                     <input type="number" min="0" name="skor_babak_pertama_a" value="{{ old('skor_babak_pertama_a', $laporan->skor_babak_pertama_a ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 ({{ $ptg->timB->singkatan ?? 'Tim B' }})</label>
+                    <label class="block font-semibold text-[#787774] mb-1">Babak 1 ({{ $ptg->timB->singkatan ?? 'Tim B' }})</label>
                     <input type="number" min="0" name="skor_babak_pertama_b" value="{{ old('skor_babak_pertama_b', $laporan->skor_babak_pertama_b ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 ({{ $ptg->timA->singkatan ?? 'Tim A' }})</label>
+                    <label class="block font-semibold text-[#787774] mb-1">Babak 2 ({{ $ptg->timA->singkatan ?? 'Tim A' }})</label>
                     <input type="number" min="0" name="skor_babak_kedua_a" value="{{ old('skor_babak_kedua_a', $laporan->skor_babak_kedua_a ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 ({{ $ptg->timB->singkatan ?? 'Tim B' }})</label>
+                    <label class="block font-semibold text-[#787774] mb-1">Babak 2 ({{ $ptg->timB->singkatan ?? 'Tim B' }})</label>
                     <input type="number" min="0" name="skor_babak_kedua_b" value="{{ old('skor_babak_kedua_b', $laporan->skor_babak_kedua_b ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Tambahan Waktu B1 (Menit)</label>
+                    <label class="block font-semibold text-[#787774] mb-1">Tambahan Waktu B1 (Menit)</label>
                     <input type="number" min="0" name="tambahan_waktu_babak_1" value="{{ old('tambahan_waktu_babak_1', $laporan->tambahan_waktu_babak_1 ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Tambahan Waktu B2 (Menit)</label>
+                    <label class="block font-semibold text-[#787774] mb-1">Tambahan Waktu B2 (Menit)</label>
                     <input type="number" min="0" name="tambahan_waktu_babak_2" value="{{ old('tambahan_waktu_babak_2', $laporan->tambahan_waktu_babak_2 ?? 0) }}" class="aw-input">
                 </div>
             </div>
         </div>
 
         {{-- C. Pencatatan Kartu Kuning & Merah Secara Mandiri --}}
-        <div class="border-t border-[#E2E8F0] pt-5 space-y-5">
+        <div class="border-t border-[#EAEAEA] pt-5 space-y-5">
             <div>
-                <h3 class="text-sm font-bold text-[#172B21]">C. Pencatatan Kartu Pertandingan (Input Manual)</h3>
-                <p class="text-xs text-[#64748B]">Masukkan nama pemain secara manual tanpa perlu memilih dari database pemain.</p>
+                <h3 class="text-sm font-bold text-[#111111]">C. Pencatatan Kartu Pertandingan (Input Manual)</h3>
+                <p class="text-xs text-[#787774]">Masukkan nama pemain secara manual tanpa perlu memilih dari database pemain.</p>
             </div>
 
             {{-- Form Kartu Kuning --}}
-            <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+            <div class="rounded-lg border border-[#EFE2B8] bg-[#FBF3DB]/40 p-4">
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2">
-                        <span class="w-3 h-4 rounded-xs bg-amber-400 border border-amber-500 inline-block"></span>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Kartu Kuning</h4>
+                        <span class="w-2.5 h-3.5 rounded-xs bg-[#956400] inline-block"></span>
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-[#956400]">Kartu Kuning</h4>
                     </div>
-                    <button type="button" onclick="addKartuRow('kuning-container', 'kuning-template')" class="px-3.5 py-1.5 rounded-lg bg-[#D4A017] hover:bg-amber-600 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+                    <button type="button" onclick="addKartuRow('kuning-container', 'kuning-template')" class="px-3 py-1.5 rounded-md bg-[#FBF3DB] hover:bg-[#F5E7BC] border border-[#EFE2B8] text-[#956400] text-xs font-semibold transition">
                         + Tambah Kartu Kuning
                     </button>
                 </div>
@@ -186,13 +186,13 @@
             </div>
 
             {{-- Form Kartu Merah --}}
-            <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
+            <div class="rounded-lg border border-[#F5C6C7] bg-[#FDEBEC]/40 p-4">
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2">
-                        <span class="w-3 h-4 rounded-xs bg-rose-600 border border-rose-700 inline-block"></span>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-rose-900">Kartu Merah</h4>
+                        <span class="w-2.5 h-3.5 rounded-xs bg-[#9F2F2D] inline-block"></span>
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-[#9F2F2D]">Kartu Merah</h4>
                     </div>
-                    <button type="button" onclick="addKartuRow('merah-container', 'merah-template')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+                    <button type="button" onclick="addKartuRow('merah-container', 'merah-template')" class="px-3 py-1.5 rounded-md bg-[#FDEBEC] hover:bg-[#FADADC] border border-[#F5C6C7] text-[#9F2F2D] text-xs font-semibold transition">
                         + Tambah Kartu Merah
                     </button>
                 </div>
@@ -230,17 +230,17 @@
         </div>
 
         {{-- Detail Gol (Opsional) --}}
-        <div class="border-t border-[#E2E8F0] pt-5">
+        <div class="border-t border-[#EAEAEA] pt-5">
             <div class="flex items-center justify-between mb-3">
                 <div>
-                    <h3 class="text-sm font-bold text-[#172B21]">Catatan Gol (Opsional)</h3>
-                    <p class="text-xs text-[#64748B]">Boleh dikosongkan apabila tidak diperlukan; pencetak gol diisi manual.</p>
+                    <h3 class="text-sm font-bold text-[#111111]">Catatan Gol (Opsional)</h3>
+                    <p class="text-xs text-[#787774]">Boleh dikosongkan apabila tidak diperlukan; pencetak gol diisi manual.</p>
                 </div>
                 <button type="button" onclick="addKartuRow('gol-container', 'gol-template')" class="btn-secondary">+ Tambah Gol</button>
             </div>
             <div id="gol-container" class="space-y-2">
                 @foreach(old('gol', $laporan?->detailGol->toArray() ?? []) as $i => $g)
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-[#F8FAF8] rounded-lg border border-[#E2E8F0] items-center text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-[#FBFBFA] rounded-lg border border-[#EAEAEA] items-center text-xs">
                         <div class="sm:col-span-4">
                             <select name="gol[{{ $i }}][tim_id]" required class="aw-input text-xs py-1.5">
                                 @foreach($timOptions as $t)
@@ -270,47 +270,47 @@
         </div>
 
         {{-- D. Catatan Pertandingan --}}
-        <div class="border-t border-[#E2E8F0] pt-5">
-            <h3 class="text-sm font-bold text-[#172B21] mb-3">D. Catatan Pertandingan</h3>
+        <div class="border-t border-[#EAEAEA] pt-5">
+            <h3 class="text-sm font-bold text-[#111111] mb-3">D. Catatan Pertandingan</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Pemain {{ $ptg->timA->nama_tim }}</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Sikap Pemain {{ $ptg->timA->nama_tim }}</label>
                     <textarea name="sikap_pemain_a" rows="2" class="aw-input text-xs">{{ old('sikap_pemain_a', $laporan->sikap_pemain_a ?? '') }}</textarea>
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Pemain {{ $ptg->timB->nama_tim }}</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Sikap Pemain {{ $ptg->timB->nama_tim }}</label>
                     <textarea name="sikap_pemain_b" rows="2" class="aw-input text-xs">{{ old('sikap_pemain_b', $laporan->sikap_pemain_b ?? '') }}</textarea>
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Penonton</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Sikap Penonton</label>
                     <textarea name="sikap_penonton" rows="2" class="aw-input text-xs">{{ old('sikap_penonton', $laporan->sikap_penonton ?? '') }}</textarea>
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Kejadian Penting / Catatan Tambahan</label>
+                    <label class="block font-semibold text-[#111111] mb-1">Kejadian Penting / Catatan Tambahan</label>
                     <textarea name="kejadian" rows="2" class="aw-input text-xs">{{ old('kejadian', $laporan->kejadian ?? '') }}</textarea>
                 </div>
             </div>
         </div>
 
         {{-- E. Bukti Foto Pertandingan --}}
-        <div class="border-t border-[#E2E8F0] pt-5 space-y-3">
+        <div class="border-t border-[#EAEAEA] pt-5 space-y-3">
             <div>
-                <h3 class="text-sm font-bold text-[#172B21]">E. Bukti Foto Pertandingan</h3>
-                <p class="text-xs text-[#64748B]">Unggah foto berita acara, papan skor, atau dokumentasi lapangan (JPG, PNG, WEBP, maks. 5 MB per foto).</p>
+                <h3 class="text-sm font-bold text-[#111111]">E. Bukti Foto Pertandingan</h3>
+                <p class="text-xs text-[#787774]">Unggah foto berita acara, papan skor, atau dokumentasi lapangan (JPG, PNG, WEBP, maks. 5 MB per foto).</p>
             </div>
 
             <input type="file" name="bukti_foto[]" multiple accept="image/jpeg,image/png,image/webp"
-                   class="w-full text-xs text-[#64748B] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#DCFCE7] file:text-[#166534] file:font-semibold hover:file:bg-emerald-200 cursor-pointer">
+                   class="w-full text-xs text-[#787774] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#EDF3EC] file:text-[#111111] file:font-semibold hover:file:bg-emerald-200 cursor-pointer">
 
             @if($laporan && $laporan->fotoBukti->isNotEmpty())
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                     @foreach($laporan->fotoBukti as $foto)
-                        <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAF8] p-2 space-y-1.5">
+                        <div class="rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-2 space-y-1.5">
                             <a href="{{ route('match-summary.foto.show', $foto) }}" target="_blank" class="block aspect-video rounded overflow-hidden bg-slate-200">
                                 <img src="{{ route('match-summary.foto.show', $foto) }}" alt="{{ $foto->nama_file }}" class="w-full h-full object-cover">
                             </a>
                             <div class="flex items-center justify-between gap-1 text-[11px]">
-                                <span class="truncate text-[#172B21] font-medium">{{ $foto->nama_file }}</span>
+                                <span class="truncate text-[#111111] font-medium">{{ $foto->nama_file }}</span>
                                 <button type="button" onclick="hapusFoto({{ $foto->id }})" class="text-rose-600 hover:underline font-semibold shrink-0 cursor-pointer">Hapus</button>
                             </div>
                         </div>
@@ -319,7 +319,7 @@
             @endif
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#EAEAEA]">
             <a href="{{ route('match-summary.index') }}" class="btn-secondary">Batal</a>
             <button type="submit" name="aksi" value="draft" class="btn-secondary">Simpan Draft</button>
             <button type="submit" name="aksi" value="kirim" class="btn-primary">Kirim ke Manager</button>
@@ -384,7 +384,7 @@
 </template>
 
 <template id="gol-template">
-    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-[#F8FAF8] rounded-lg border border-[#E2E8F0] items-center text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-[#FBFBFA] rounded-lg border border-[#EAEAEA] items-center text-xs">
         <div class="sm:col-span-4">
             <select name="gol[__IDX__][tim_id]" required class="aw-input text-xs py-1.5">
                 @foreach($timOptions as $t)

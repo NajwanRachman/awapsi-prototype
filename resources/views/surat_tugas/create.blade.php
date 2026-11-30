@@ -5,9 +5,9 @@
 
 @section('breadcrumb')
     <span>/</span>
-    <a href="{{ route('surat-tugas.index') }}" class="hover:text-[#166534]">Surat Penugasan</a>
+    <a href="{{ route('surat-tugas.index') }}" class="hover:text-[#111111]">Surat Penugasan</a>
     <span>/</span>
-    <span class="text-[#172B21] font-semibold">Buat Baru</span>
+    <span class="text-[#111111] font-semibold">Buat Baru</span>
 @endsection
 
 @section('content')
@@ -17,47 +17,47 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Tanggal Pembuatan *</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Tanggal Pembuatan *</label>
                 <input type="date" name="tanggal_pembuatan" value="{{ old('tanggal_pembuatan', date('Y-m-d')) }}" required class="aw-input">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Nama Pertandingan / Kegiatan *</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Nama Pertandingan / Kegiatan *</label>
                 <input type="text" id="nama_pertandingan" name="nama_pertandingan" value="{{ old('nama_pertandingan') }}" required placeholder="Contoh: Piala Soeratin U13, U15 & U17" class="aw-input">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Tempat Penugasan *</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Tempat Penugasan *</label>
                 <input type="text" id="tempat_penugasan" name="tempat_penugasan" value="{{ old('tempat_penugasan') }}" required placeholder="Contoh: Stdn. Si Jalak Harupat Kab. Bandung" class="aw-input">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Tanggal Pertandingan Dimulai *</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Tanggal Pertandingan Dimulai *</label>
                 <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}" required class="aw-input">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Tanggal Pertandingan Berakhir *</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Tanggal Pertandingan Berakhir *</label>
                 <input type="date" id="tanggal_selesai" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}" required class="aw-input">
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Sekretaris Penandatangan</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Sekretaris Penandatangan</label>
                 <input type="text" name="nama_sekretaris" value="{{ old('nama_sekretaris', 'Ahmad Djohara') }}" placeholder="Nama Sekretaris" class="aw-input">
             </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Dasar</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Dasar</label>
                 <textarea name="dasar" rows="3" class="aw-input text-xs">{{ old('dasar', 'AWAPSI / PSSI Kabupaten Bandung merupakan organisasi yang berwenang mengelola penugasan perangkat pertandingan sepakbola di Kabupaten Bandung guna meningkatkan prestasi dan tata kelola administrasi yang berkualitas.') }}</textarea>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[#172B21] mb-1">Memperhatikan *</label>
+                <label class="block text-xs font-semibold text-[#111111] mb-1">Memperhatikan *</label>
                 <textarea name="memperhatikan" rows="3" required class="aw-input text-xs">{{ old('memperhatikan', "1. Statuta PSSI Edisi Tahun 2025.\n2. Peraturan Organisasi PSSI Edisi Tahun 2025.") }}</textarea>
             </div>
         </div>
 
-        <div class="border-t border-[#E2E8F0] pt-5 space-y-4">
+        <div class="border-t border-[#EAEAEA] pt-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <h3 class="text-sm font-bold text-[#172B21]">Daftar Penugasan Wasit</h3>
-                    <p class="text-xs text-[#64748B]">Pilih wasit (urut A–Z) dan perannya berdasarkan rentang tanggal di atas.</p>
+                    <h3 class="text-sm font-bold text-[#111111]">Daftar Penugasan Wasit</h3>
+                    <p class="text-xs text-[#787774]">Pilih wasit (urut A–Z) dan perannya berdasarkan rentang tanggal di atas.</p>
                 </div>
                 <button type="button" onclick="tambahBaris()" class="btn-secondary shrink-0">+ Tambah Baris</button>
             </div>
@@ -71,7 +71,7 @@
                     $oldRows = old('penugasan', [['wasit_id' => '', 'peran_wasit' => 'Wasit Utama']]);
                 @endphp
                 @foreach($oldRows as $idx => $row)
-                    <div class="penugasan-row grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-[#F8FAF8] rounded-lg border border-[#E2E8F0] items-end">
+                    <div class="penugasan-row grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-[#FBFBFA] rounded-lg border border-[#EAEAEA] items-end">
                         <div class="md:col-span-7">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Wasit (A–Z) *</label>
                             <select name="penugasan[{{ $idx }}][wasit_id]" data-selected="{{ $row['wasit_id'] ?? '' }}" required disabled class="wasit-select aw-input text-xs py-2 disabled:bg-slate-100 disabled:text-slate-400">
@@ -95,12 +95,12 @@
         </div>
 
         {{-- Pratinjau Poin UNTUK (Otomatis) --}}
-        <div class="rounded-xl border border-[#E2E8F0] bg-[#F8FAF8] p-4 text-xs space-y-1.5">
-            <div class="font-bold text-[#166534] uppercase tracking-wider text-[11px]">Pratinjau Bagian UNTUK (Di-generate Otomatis)</div>
-            <div id="preview-untuk" class="text-[#172B21] whitespace-pre-line leading-relaxed"></div>
+        <div class="rounded-xl border border-[#EAEAEA] bg-[#FBFBFA] p-4 text-xs space-y-1.5">
+            <div class="font-bold text-[#111111] uppercase tracking-wider text-[11px]">Pratinjau Bagian UNTUK (Di-generate Otomatis)</div>
+            <div id="preview-untuk" class="text-[#111111] whitespace-pre-line leading-relaxed"></div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#EAEAEA]">
             <a href="{{ route('surat-tugas.index') }}" class="btn-secondary">Batal</a>
             <button type="submit" name="aksi" value="draft" class="btn-secondary">Simpan sebagai Draft</button>
             <button type="submit" name="aksi" value="ajukan" class="btn-primary">Simpan &amp; Langsung Ajukan ke Ketua</button>

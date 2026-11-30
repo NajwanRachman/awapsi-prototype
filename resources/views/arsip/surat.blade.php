@@ -10,7 +10,7 @@
 
 @section('content')
 <div class="space-y-5">
-    <form method="GET" action="{{ route('arsip.surat') }}" class="bg-white p-4 rounded-xl border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+    <form method="GET" action="{{ route('arsip.surat') }}" class="bg-white p-4 rounded-xl border border-[#EAEAEA] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <input type="text" name="nomor" value="{{ request('nomor') }}" placeholder="Nomor surat..." class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
         <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
             <option value="">Semua Status</option>
@@ -31,16 +31,16 @@
             @endforeach
         </select>
         <div class="flex gap-2">
-            <button type="submit" class="flex-1 px-3 py-2 rounded-lg bg-[#14532D] text-white text-xs font-semibold cursor-pointer">Filter</button>
-            <a href="{{ route('arsip.surat') }}" class="px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-slate-600">Reset</a>
+            <button type="submit" class="flex-1 px-3 py-2 rounded-lg bg-[#111111] text-white text-xs font-semibold cursor-pointer">Filter</button>
+            <a href="{{ route('arsip.surat') }}" class="px-3 py-2 rounded-lg border border-[#EAEAEA] text-xs font-semibold text-slate-600">Reset</a>
         </div>
     </form>
 
-    <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
+    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="bg-[#F8FAF8] border-b border-[#E2E8F0] text-xs font-semibold text-slate-600">
+                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
                         <th class="px-4 py-3">Nomor Surat</th>
                         <th class="px-4 py-3">Nama Pertandingan</th>
                         <th class="px-4 py-3">Tanggal Pertandingan</th>
@@ -61,16 +61,16 @@
                                 $tglPertandingan = $surat->tanggal_pembuatan->format('d M Y');
                             }
                         @endphp
-                        <tr class="hover:bg-[#F8FAF8]">
-                            <td class="px-4 py-3 text-xs font-bold text-[#172B21] whitespace-nowrap">{{ $surat->nomor_surat ?? 'Belum Bernomor' }}</td>
-                            <td class="px-4 py-3 text-xs font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? '-' }}</td>
+                        <tr class="hover:bg-[#FBFBFA]">
+                            <td class="px-4 py-3 text-xs font-bold text-[#111111] whitespace-nowrap">{{ $surat->nomor_surat ?? 'Belum Bernomor' }}</td>
+                            <td class="px-4 py-3 text-xs font-semibold text-[#111111]">{{ $surat->nama_pertandingan ?? '-' }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{{ $tglPertandingan }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $surat->tempat_penugasan ?? '-' }}</td>
                             <td class="px-4 py-3 whitespace-nowrap"><x-status-badge :status="$surat->status_surat" /></td>
                             <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                                <a href="{{ route('surat-tugas.show', $surat) }}" class="text-xs font-semibold text-[#166534] hover:underline">Detail</a>
+                                <a href="{{ route('surat-tugas.show', $surat) }}" class="text-xs font-semibold text-[#111111] hover:underline">Detail</a>
                                 @if($surat->status_surat === 'Terbit')
-                                    <a href="{{ route('surat-tugas.pdf', $surat) }}" class="text-xs font-semibold text-emerald-600 hover:underline">Unduh PDF</a>
+                                    <a href="{{ route('surat-tugas.pdf', $surat) }}" class="text-xs font-semibold text-[#346538] hover:underline">Unduh PDF</a>
                                 @endif
                             </td>
                         </tr>
@@ -81,7 +81,7 @@
             </table>
         </div>
         @if($suratList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $suratList->links() }}</div>
+            <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $suratList->links() }}</div>
         @endif
     </div>
 </div>

@@ -10,14 +10,14 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#E2E8F0]">
-            <h2 class="text-sm font-bold text-[#172B21]">Menunggu Verifikasi Ketua AWAPSI</h2>
+    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#EAEAEA]">
+            <h2 class="text-sm font-bold text-[#111111]">Menunggu Verifikasi Ketua AWAPSI</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="bg-[#F8FAF8] border-b border-[#E2E8F0] text-xs font-semibold text-slate-600">
+                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Tujuan &amp; Tempat</th>
                         <th class="px-4 py-3">Pembuat</th>
@@ -27,16 +27,16 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($suratMenunggu as $surat)
-                        <tr class="hover:bg-[#F8FAF8]">
+                        <tr class="hover:bg-[#FBFBFA]">
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $surat->tanggal_pembuatan->format('d M Y') }}</td>
                             <td class="px-4 py-3">
-                                <div class="font-medium text-[#172B21]">{{ $surat->tujuan_penugasan }}</div>
-                                <div class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</div>
+                                <div class="font-medium text-[#111111]">{{ $surat->tujuan_penugasan }}</div>
+                                <div class="text-xs text-[#787774]">{{ $surat->tempat_penugasan }}</div>
                             </td>
                             <td class="px-4 py-3 text-xs text-slate-700">{{ $surat->pembuat?->name }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$surat->status_surat" /></td>
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('verifikasi.show', $surat) }}" class="px-3 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold">Periksa Surat</a>
+                                <a href="{{ route('verifikasi.show', $surat) }}" class="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold">Periksa Surat</a>
                             </td>
                         </tr>
                     @empty
@@ -46,24 +46,24 @@
             </table>
         </div>
         @if($suratMenunggu->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $suratMenunggu->links() }}</div>
+            <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $suratMenunggu->links() }}</div>
         @endif
     </div>
 
-    <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#E2E8F0]">
-            <h2 class="text-sm font-bold text-[#172B21]">Riwayat Keputusan Verifikasi Terbaru</h2>
+    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#EAEAEA]">
+            <h2 class="text-sm font-bold text-[#111111]">Riwayat Keputusan Verifikasi Terbaru</h2>
         </div>
         <div class="divide-y divide-slate-100">
             @foreach($riwayatVerifikasi as $s)
                 <div class="px-5 py-3 flex items-center justify-between text-xs">
                     <div>
-                        <span class="font-semibold text-[#172B21]">{{ $s->tujuan_penugasan }}</span>
+                        <span class="font-semibold text-[#111111]">{{ $s->tujuan_penugasan }}</span>
                         <span class="text-slate-400 ml-2">{{ $s->nomor_surat ?? '' }}</span>
                     </div>
                     <div class="flex items-center gap-3">
                         <x-status-badge :status="$s->status_surat" />
-                        <a href="{{ route('verifikasi.show', $s) }}" class="font-semibold text-[#166534] hover:underline">Lihat</a>
+                        <a href="{{ route('verifikasi.show', $s) }}" class="font-semibold text-[#111111] hover:underline">Lihat</a>
                     </div>
                 </div>
             @endforeach

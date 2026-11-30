@@ -5,7 +5,7 @@
 
 @section('breadcrumb')
     <span>/</span>
-    <span class="text-[#172B21] font-semibold">{{ $suratTugas->nomor_surat ?? 'Draft #' . $suratTugas->id }}</span>
+    <span class="text-[#111111] font-semibold">{{ $suratTugas->nomor_surat ?? 'Draft #' . $suratTugas->id }}</span>
 @endsection
 
 @section('content')
@@ -14,11 +14,11 @@
         <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <h2 class="text-lg font-extrabold text-[#172B21]">{{ $suratTugas->nomor_surat ?? 'Surat Tugas (Belum Bernomor)' }}</h2>
+                    <h2 class="text-lg font-extrabold text-[#111111]">{{ $suratTugas->nomor_surat ?? 'Surat Tugas (Belum Bernomor)' }}</h2>
                     <x-status-badge :status="$suratTugas->status_surat" />
                 </div>
-                <p class="text-sm font-semibold text-[#166534] mt-1">{{ $suratTugas->nama_pertandingan ?? $suratTugas->tujuan_penugasan }}</p>
-                <p class="text-xs text-[#64748B] mt-1">
+                <p class="text-sm font-semibold text-[#111111] mt-1">{{ $suratTugas->nama_pertandingan ?? $suratTugas->tujuan_penugasan }}</p>
+                <p class="text-xs text-[#787774] mt-1">
                     Tempat: {{ $suratTugas->tempat_penugasan }} &middot;
                     Rentang Tanggal: {{ $suratTugas->tanggal_mulai?->format('d M Y') ?? '-' }} s/d {{ $suratTugas->tanggal_selesai?->format('d M Y') ?? '-' }} &middot;
                     Dibuat oleh {{ $suratTugas->pembuat?->name }}
@@ -60,31 +60,31 @@
             </div>
         </div>
 
-        <div class="mt-5 pt-4 border-t border-[#E2E8F0] space-y-3 text-xs">
+        <div class="mt-5 pt-4 border-t border-[#EAEAEA] space-y-3 text-xs">
             @if($suratTugas->dasar)
-                <div><span class="font-bold text-[#64748B] uppercase">Dasar:</span><p class="text-[#172B21] mt-0.5 whitespace-pre-line">{{ $suratTugas->dasar }}</p></div>
+                <div><span class="font-bold text-[#787774] uppercase">Dasar:</span><p class="text-[#111111] mt-0.5 whitespace-pre-line">{{ $suratTugas->dasar }}</p></div>
             @endif
             @if($suratTugas->memperhatikan)
-                <div><span class="font-bold text-[#64748B] uppercase">Memperhatikan:</span><p class="text-[#172B21] mt-0.5 whitespace-pre-line">{{ $suratTugas->memperhatikan }}</p></div>
+                <div><span class="font-bold text-[#787774] uppercase">Memperhatikan:</span><p class="text-[#111111] mt-0.5 whitespace-pre-line">{{ $suratTugas->memperhatikan }}</p></div>
             @endif
-            <div><span class="font-bold text-[#64748B] uppercase">Untuk:</span><p class="text-[#172B21] mt-0.5 whitespace-pre-line">{{ $suratTugas->tujuan_penugasan }}</p></div>
+            <div><span class="font-bold text-[#787774] uppercase">Untuk:</span><p class="text-[#111111] mt-0.5 whitespace-pre-line">{{ $suratTugas->tujuan_penugasan }}</p></div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 pt-4 border-t border-[#E2E8F0] text-xs">
-            <div><span class="text-[#64748B] block">Tanggal Penetapan</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->tanggal_penetapan?->format('d M Y') ?? '-' }}</span></div>
-            <div><span class="text-[#64748B] block">Tanggal Terbit</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->tanggal_terbit?->format('d M Y') ?? '-' }}</span></div>
-            <div><span class="text-[#64748B] block">Sekretaris Penandatangan</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->nama_sekretaris ?? 'Ahmad Djohara' }}</span></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 pt-4 border-t border-[#EAEAEA] text-xs">
+            <div><span class="text-[#787774] block">Tanggal Penetapan</span><span class="font-semibold text-[#111111]">{{ $suratTugas->tanggal_penetapan?->format('d M Y') ?? '-' }}</span></div>
+            <div><span class="text-[#787774] block">Tanggal Terbit</span><span class="font-semibold text-[#111111]">{{ $suratTugas->tanggal_terbit?->format('d M Y') ?? '-' }}</span></div>
+            <div><span class="text-[#787774] block">Sekretaris Penandatangan</span><span class="font-semibold text-[#111111]">{{ $suratTugas->nama_sekretaris ?? 'Ahmad Djohara' }}</span></div>
         </div>
     </div>
 
     <div class="aw-card overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#E2E8F0]">
-            <h3 class="text-sm font-bold text-[#172B21]">Susunan Perangkat Pertandingan yang Ditugaskan</h3>
+        <div class="px-5 py-4 border-b border-[#EAEAEA]">
+            <h3 class="text-sm font-bold text-[#111111]">Susunan Perangkat Pertandingan yang Ditugaskan</h3>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="bg-[#F8FAF8] border-b border-[#E2E8F0] text-xs font-semibold text-slate-600">
+                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
                         <th class="px-4 py-3">Pertandingan</th>
                         <th class="px-4 py-3">Jadwal &amp; Stadion</th>
                         <th class="px-4 py-3">Wasit</th>
@@ -95,7 +95,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach($suratTugas->penugasan as $p)
                         <tr>
-                            <td class="px-4 py-3 font-medium text-[#172B21]">{{ $p->nama_kegiatan }}</td>
+                            <td class="px-4 py-3 font-medium text-[#111111]">{{ $p->nama_kegiatan }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600">
                                 {{ $p->tanggal_kegiatan }}<br>
                                 <span class="text-slate-400">{{ $p->lokasi_kegiatan }}</span>
@@ -111,8 +111,8 @@
     </div>
 
     <div class="aw-card overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#E2E8F0]">
-            <h3 class="text-sm font-bold text-[#172B21]">Riwayat Verifikasi Ketua</h3>
+        <div class="px-5 py-4 border-b border-[#EAEAEA]">
+            <h3 class="text-sm font-bold text-[#111111]">Riwayat Verifikasi Ketua</h3>
         </div>
         <div class="divide-y divide-slate-100">
             @forelse($suratTugas->verifikasi as $v)
@@ -125,11 +125,11 @@
                         <span class="text-slate-400">{{ $v->tanggal_verifikasi->format('d M Y H:i') }}</span>
                     </div>
                     @if($v->catatan)
-                        <p class="mt-2 text-slate-600 bg-[#F8FAF8] p-2.5 rounded-lg border border-[#E2E8F0]">{{ $v->catatan }}</p>
+                        <p class="mt-2 text-slate-600 bg-[#FBFBFA] p-2.5 rounded-lg border border-[#EAEAEA]">{{ $v->catatan }}</p>
                     @endif
                 </div>
             @empty
-                <div class="p-5 text-xs text-[#64748B]">Belum ada riwayat verifikasi.</div>
+                <div class="p-5 text-xs text-[#787774]">Belum ada riwayat verifikasi.</div>
             @endforelse
         </div>
     </div>
