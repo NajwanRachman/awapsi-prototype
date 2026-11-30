@@ -1,0 +1,144 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+:root {
+    --aw-forest: #14532D;
+    --aw-primary: #166534;
+    --aw-emerald: #16A34A;
+    --aw-light: #86EFAC;
+    --aw-soft: #DCFCE7;
+    --aw-bg: #F8FAF8;
+    --aw-white: #FFFFFF;
+    --aw-text: #172B21;
+    --aw-muted: #64748B;
+    --aw-border: #E2E8F0;
+    --aw-gold: #D4A017;
+}
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --color-aw-forest: #14532D;
+    --color-aw-primary: #166534;
+    --color-aw-emerald: #16A34A;
+    --color-aw-light: #86EFAC;
+    --color-aw-soft: #DCFCE7;
+    --color-aw-bg: #F8FAF8;
+    --color-aw-text: #172B21;
+    --color-aw-muted: #64748B;
+    --color-aw-border: #E2E8F0;
+    --color-aw-gold: #D4A017;
+}
+
+@layer base {
+    body {
+        background-color: var(--aw-bg);
+        color: var(--aw-text);
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+@layer components {
+    .aw-card {
+        background-color: var(--aw-white);
+        border: 1px solid var(--aw-border);
+        border-radius: 0.75rem;
+        box-shadow: 0 1px 2px rgba(20, 83, 45, 0.04);
+    }
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        background-color: var(--aw-primary);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        transition: background-color 150ms ease, box-shadow 150ms ease;
+        cursor: pointer;
+    }
+    .btn-primary:hover {
+        background-color: var(--aw-forest);
+    }
+    .btn-primary:focus-visible {
+        outline: 2px solid var(--aw-emerald);
+        outline-offset: 2px;
+    }
+
+    .btn-emerald {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        background-color: var(--aw-emerald);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        transition: background-color 150ms ease;
+        cursor: pointer;
+    }
+    .btn-emerald:hover {
+        background-color: #15803d;
+    }
+
+    .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        background-color: var(--aw-white);
+        border: 1px solid var(--aw-border);
+        color: var(--aw-text);
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.5rem 0.875rem;
+        border-radius: 0.5rem;
+        transition: background-color 150ms ease;
+        cursor: pointer;
+    }
+    .btn-secondary:hover {
+        background-color: #f1f5f9;
+    }
+
+    .btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        background-color: #e11d48;
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.5rem 0.875rem;
+        border-radius: 0.5rem;
+        transition: background-color 150ms ease;
+        cursor: pointer;
+    }
+    .btn-danger:hover {
+        background-color: #be123c;
+    }
+
+    .aw-input {
+        width: 100%;
+        background-color: var(--aw-white);
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        color: var(--aw-text);
+        outline: none;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .aw-input:focus {
+        border-color: var(--aw-primary);
+        box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.14);
+    }
+}

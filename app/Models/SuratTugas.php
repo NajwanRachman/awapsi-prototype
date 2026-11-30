@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class SuratTugas extends Model
+{
+    protected $table = 'surat_tugas';
+
+    protected $fillable = [
+        'created_by',
+        'nomor_surat',
+        'tanggal_pembuatan',
+        'tanggal_penetapan',
+        'tanggal_terbit',
+        'tempat_penugasan',
+        'tujuan_penugasan',
+        'nama_penandatangan',
+        'file_surat',
+        'status_surat',
+        'pernah_diajukan',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_pembuatan' => 'date',
+            'tanggal_penetapan' => 'date',
+            'tanggal_terbit' => 'date',
+            'pernah_diajukan' => 'boolean',
+        ];
+    }
+
+    public function pembuat(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function verifikasi(): HasMany
+    {
+        return $this->hasMany(VerifikasiSurat::class)->orderByDesc('tanggal_verifikasi');
+    }
+
+    public function penugasan(): HasMany
+    {
+        return $this->hasMany(Penugasan::class);
+    }
+
+    public function bisaDiubah(): bool
+    {
+        return in_array($this->status_surat, ['Draft', 'Perlu Revisi'], true);
+    }
+
+    public function bisaDihapus(): bool
+    {
+        return $this->status_surat === 'Draft' && ! $this->pernah_diajukan;
+    }
+
+    public function bisaDiajukan(): bool
+    {
+        return in_array($this->status_surat, ['Draft', 'Perlu Revisi'], true);
+    }
+
+    public function bisaDiverifikasi(): bool
+    {
+        return $this->status_surat === 'Diajukan';
+    }
+
+    public function bisaDiterbitkan(): bool
+    {
+        return $this->status_surat === 'Disetujui';
+    }
+}
