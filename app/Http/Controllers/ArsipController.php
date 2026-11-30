@@ -28,10 +28,14 @@ class ArsipController extends Controller
             $query->where('nomor_surat', 'like', "%{$nomor}%");
         }
 
-        $suratList = $query->latest()->paginate(10)->withQueryString();
+        $perPage = in_array((int) $request->input('per_page', 10), [5, 10, 15, 25], true)
+            ? (int) $request->input('per_page', 10)
+            : 10;
+
+        $suratList = $query->latest()->paginate($perPage)->withQueryString();
         $wasitList = Wasit::with('user')->get();
 
-        return view('arsip.surat', compact('suratList', 'wasitList'));
+        return view('arsip.surat', compact('suratList', 'wasitList', 'perPage'));
     }
 
     public function matchSummary(Request $request): View

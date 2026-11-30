@@ -105,8 +105,8 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($wasit->penugasan as $p)
                         <tr>
-                            <td class="px-4 py-3 text-xs text-slate-600">{{ $p->pertandingan->tanggal_pertandingan->format('d M Y') }}</td>
-                            <td class="px-4 py-3 font-medium text-[#172B21]">{{ $p->pertandingan->tajuk }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ $p->tanggal_kegiatan }}</td>
+                            <td class="px-4 py-3 font-medium text-[#172B21]">{{ $p->nama_kegiatan }}</td>
                             <td class="px-4 py-3 text-xs text-slate-700">{{ $p->peran_wasit }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$p->suratTugas->status_surat" /></td>
                             <td class="px-4 py-3 text-xs">

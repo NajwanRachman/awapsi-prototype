@@ -42,4 +42,31 @@ class Penugasan extends Model
     {
         return $this->hasMany(LaporanKhusus::class);
     }
+
+    public function getNamaKegiatanAttribute(): string
+    {
+        return $this->pertandingan?->tajuk
+            ?? $this->suratTugas?->nama_pertandingan
+            ?? $this->suratTugas?->tujuan_penugasan
+            ?? '-';
+    }
+
+    public function getTanggalKegiatanAttribute(): string
+    {
+        if ($this->pertandingan?->tanggal_pertandingan) {
+            return $this->pertandingan->tanggal_pertandingan->format('d M Y');
+        }
+        if ($this->suratTugas?->tanggal_mulai) {
+            return $this->suratTugas->tanggal_mulai->format('d M Y');
+        }
+
+        return '-';
+    }
+
+    public function getLokasiKegiatanAttribute(): string
+    {
+        return $this->pertandingan?->stadion?->nama_stadion
+            ?? $this->suratTugas?->tempat_penugasan
+            ?? '-';
+    }
 }

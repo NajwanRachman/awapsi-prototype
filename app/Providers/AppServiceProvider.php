@@ -2,23 +2,22 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        Gate::define('ketua-only', fn (User $user): bool => $user->isKetua());
+        Gate::define('manager-only', fn (User $user): bool => $user->isManager());
+        Gate::define('wasit-only', fn (User $user): bool => $user->isWasit());
+        Gate::define('ketua-or-manager', fn (User $user): bool => in_array($user->role, ['ketua', 'manager'], true));
     }
 }

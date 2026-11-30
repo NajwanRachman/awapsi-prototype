@@ -66,7 +66,7 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
-            return view('dashboard.ketua', compact(
+            return view('dashboard.index', compact(
                 'stats',
                 'totalWasit',
                 'distribusiJenjang',
@@ -106,7 +106,7 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
-            return view('dashboard.manager', compact('stats', 'suratTerbaru', 'matchSummaryMasuk', 'pertandinganMendatang'));
+            return view('dashboard.index', compact('stats', 'suratTerbaru', 'matchSummaryMasuk', 'pertandinganMendatang'));
         }
 
         // Dashboard Wasit
@@ -132,6 +132,6 @@ class DashboardController extends Controller
             'belum_lapor' => $penugasanSaya->filter(fn ($p) => $p->laporanWasit === null || $p->laporanWasit->status_laporan === 'Draft')->count(),
         ];
 
-        return view('dashboard.wasit', compact('wasit', 'stats', 'penugasanSaya', 'laporanKhususSaya'));
+        return view('dashboard.index', compact('wasit', 'stats', 'penugasanSaya', 'laporanKhususSaya'));
     }
 }

@@ -1,6 +1,5 @@
 @php
     $user = auth()->user();
-    $role = $user?->role;
     $unread = $user?->unreadNotifications()->count() ?? 0;
 @endphp
 
@@ -30,43 +29,45 @@
             <span>Dashboard</span>
         </a>
 
-        @if(in_array($role, ['ketua', 'manager'], true))
+        @can('ketua-or-manager')
             <div class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">Master Data</div>
             <a href="{{ route('wasit.index') }}"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('wasit.*') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('wasit.*') ? 'bg-[#D4A017]' : 'bg-emerald-400/50' }}"></span>
                 <span>Data Master Wasit</span>
             </a>
-        @endif
+        @endcan
 
         <div class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">Penugasan</div>
-        @if($role === 'manager')
+        @can('manager-only')
             <a href="{{ route('surat-tugas.index') }}"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('surat-tugas.*') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('surat-tugas.*') ? 'bg-[#D4A017]' : 'bg-emerald-400/50' }}"></span>
                 <span>Surat Penugasan</span>
             </a>
-        @elseif($role === 'ketua')
+        @endcan
+        @can('ketua-only')
             <a href="{{ route('verifikasi.index') }}"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('verifikasi.*') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('verifikasi.*') ? 'bg-[#D4A017]' : 'bg-emerald-400/50' }}"></span>
                 <span>Verifikasi Surat</span>
             </a>
-        @elseif($role === 'wasit')
+        @endcan
+        @can('wasit-only')
             <a href="{{ route('surat-tugas.saya') }}"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('surat-tugas.saya', 'surat-tugas.show') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('surat-tugas.saya', 'surat-tugas.show') ? 'bg-[#D4A017]' : 'bg-emerald-400/50' }}"></span>
                 <span>Surat Tugas Saya</span>
             </a>
-        @endif
+        @endcan
 
-        @if(in_array($role, ['ketua', 'manager'], true))
+        @can('ketua-or-manager')
             <a href="{{ route('arsip.surat') }}"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('arsip.surat') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('arsip.surat') ? 'bg-[#D4A017]' : 'bg-emerald-400/50' }}"></span>
                 <span>Arsip Surat Tugas</span>
             </a>
-        @endif
+        @endcan
 
         <div class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">Pertandingan</div>
         <a href="{{ route('match-summary.index') }}"
@@ -75,13 +76,13 @@
             <span>Match Summary</span>
         </a>
 
-        @if(in_array($role, ['ketua', 'manager'], true))
+        @can('ketua-or-manager')
             <a href="{{ route('arsip.match-summary') }}"
                class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('arsip.match-summary') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('arsip.match-summary') ? 'bg-[#D4A017]' : 'bg-emerald-400/50' }}"></span>
                 <span>Arsip Match Summary</span>
             </a>
-        @endif
+        @endcan
 
         <a href="{{ route('laporan-khusus.index') }}"
            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-medium transition {{ request()->routeIs('laporan-khusus.*') ? 'bg-[#16A34A] text-white shadow-xs' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
@@ -119,7 +120,7 @@
         </div>
         <div class="min-w-0">
             <div class="text-xs font-semibold text-white truncate">{{ $user?->name }}</div>
-            <div class="text-[10px] text-[#86EFAC] uppercase tracking-wider font-semibold">{{ strtoupper($role ?? '') }}</div>
+            <div class="text-[10px] text-[#86EFAC] uppercase tracking-wider font-semibold">{{ strtoupper($user?->role ?? '') }}</div>
         </div>
     </div>
 </aside>

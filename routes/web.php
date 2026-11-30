@@ -39,6 +39,7 @@ Route::middleware(['auth', 'role:ketua,manager,wasit'])->group(function () {
     // Surat Tugas (Manager kelola, Wasit lihat miliknya, semua berwenang unduh PDF Terbit)
     Route::middleware('role:manager')->group(function () {
         Route::get('/surat-tugas', [SuratTugasController::class, 'index'])->name('surat-tugas.index');
+        Route::get('/surat-tugas/cek-ketersediaan', [SuratTugasController::class, 'cekKetersediaan'])->name('surat-tugas.cek-ketersediaan');
         Route::get('/surat-tugas/create', [SuratTugasController::class, 'create'])->name('surat-tugas.create');
         Route::post('/surat-tugas', [SuratTugasController::class, 'store'])->name('surat-tugas.store');
         Route::get('/surat-tugas/{suratTugas}/edit', [SuratTugasController::class, 'edit'])->name('surat-tugas.edit');

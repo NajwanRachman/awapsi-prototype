@@ -37,7 +37,7 @@ class MatchSummaryController extends Controller
                     ->paginate(10)
                 : Penugasan::whereRaw('1 = 0')->paginate(10);
 
-            return view('match_summary.wasit_index', compact('penugasanList'));
+            return view('match_summary.index', compact('penugasanList'));
         }
 
         $query = LaporanWasit::with(['pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'wasit.user', 'penugasan.suratTugas']);

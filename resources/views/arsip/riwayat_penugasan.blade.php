@@ -42,10 +42,10 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($riwayatList as $r)
                         <tr class="hover:bg-[#F8FAF8]">
-                            <td class="px-4 py-3 text-xs text-slate-600">{{ $r->pertandingan->tanggal_pertandingan->format('d M Y') }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600">{{ $r->tanggal_kegiatan }}</td>
                             <td class="px-4 py-3 text-xs font-semibold text-[#172B21]">{{ $r->wasit->user->name }}</td>
                             <td class="px-4 py-3 text-xs text-slate-700">{{ $r->peran_wasit }}</td>
-                            <td class="px-4 py-3 text-xs text-slate-800">{{ $r->pertandingan->tajuk }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-800">{{ $r->nama_kegiatan }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$r->suratTugas->status_surat" /></td>
                             <td class="px-4 py-3 text-xs">
                                 @if($r->laporanWasit?->status_laporan === 'Terdokumentasi')

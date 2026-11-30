@@ -35,8 +35,8 @@
                     <td>{{ $p->suratTugas->nomor_surat ?? '-' }}</td>
                     <td>{{ $p->wasit->user->name }} ({{ $p->wasit->jenjang }})</td>
                     <td>{{ $p->peran_wasit }}</td>
-                    <td>{{ $p->pertandingan->tajuk }}</td>
-                    <td>{{ $p->pertandingan->tanggal_pertandingan->format('d/m/Y') }} - {{ $p->pertandingan->stadion->nama_stadion }}</td>
+                    <td>{{ $p->nama_kegiatan }}</td>
+                    <td>{{ $p->tanggal_kegiatan }} - {{ $p->lokasi_kegiatan }}</td>
                     <td>{{ $p->suratTugas->status_surat }}</td>
                     <td>{{ $p->laporanWasit?->status_laporan === 'Terdokumentasi' ? 'Terlaksana' : ($p->laporanWasit?->status_laporan ?? 'Belum Lapor') }}</td>
                 </tr>

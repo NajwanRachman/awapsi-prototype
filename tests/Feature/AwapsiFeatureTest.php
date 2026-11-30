@@ -109,6 +109,10 @@ class AwapsiFeatureTest extends TestCase
         // BR-12: Wasit berhalangan ditolak
         $this->actingAs($manager)->post('/surat-tugas', [
             'tanggal_pembuatan' => now()->toDateString(),
+            'memperhatikan' => 'Statuta PSSI Edisi 2025',
+            'nama_pertandingan' => 'Uji Validasi BR-12',
+            'tanggal_mulai' => $pertandingan->tanggal_pertandingan->toDateString(),
+            'tanggal_selesai' => $pertandingan->tanggal_pertandingan->toDateString(),
             'tempat_penugasan' => 'Stadion Si Jalak Harupat',
             'tujuan_penugasan' => 'Uji Validasi BR-12',
             'penugasan' => [[
@@ -133,6 +137,10 @@ class AwapsiFeatureTest extends TestCase
 
         $this->actingAs($manager)->post('/surat-tugas', [
             'tanggal_pembuatan' => now()->toDateString(),
+            'memperhatikan' => 'Statuta PSSI Edisi 2025',
+            'nama_pertandingan' => 'Uji Bentrok Jadwal BR-13',
+            'tanggal_mulai' => $pertandingan->tanggal_pertandingan->toDateString(),
+            'tanggal_selesai' => $pertandingan->tanggal_pertandingan->toDateString(),
             'tempat_penugasan' => 'Stadion Sabilulungan',
             'tujuan_penugasan' => 'Uji Bentrok Jadwal BR-13',
             'penugasan' => [[
@@ -150,33 +158,65 @@ class AwapsiFeatureTest extends TestCase
         $wasit2 = User::where('email', 'wasit2@awapsi.test')->first();
         $wasit10 = User::where('email', 'wasit10@awapsi.test')->first();
 
+        $tglMatch = now()->addDays(20)->toDateString();
         $ptgBaru = Pertandingan::create([
             'kompetisi_id' => Kompetisi::first()->id,
             'stadion_id' => Stadion::first()->id,
             'tim_a_id' => Tim::first()->id,
             'tim_b_id' => Tim::skip(1)->first()->id,
             'nomor_pertandingan' => 'PTG-ALUR-999',
-            'tanggal_pertandingan' => now()->addDays(20)->toDateString(),
+            'tanggal_pertandingan' => $tglMatch,
             'jam_kick_off' => '15:00:00',
             'estimasi_selesai' => '17:00:00',
         ]);
 
-        // Manager buat Draft
+        // Manager buat Draft tanpa input pertandingan_id (input nama pertandingan manual & otomatis generate UNTUK)
         $this->actingAs($manager)->post('/surat-tugas', [
             'tanggal_pembuatan' => now()->toDateString(),
+            'memperhatikan' => 'Statuta PSSI Edisi Tahun 2025',
+            'nama_pertandingan' => 'Piala Soeratin Uji Alur',
+            'tanggal_mulai' => $tglMatch,
+            'tanggal_selesai' => now()->addDays(21)->toDateString(),
             'tempat_penugasan' => 'Stadion Sabilulungan',
-            'tujuan_penugasan' => 'Uji Alur Lengkap Surat Tugas',
+            'nama_sekretaris' => 'Ahmad Djohara',
+            'aksi' => 'draft',
+            'penugasan' => [
+                [
+                    'wasit_id' => $wasit2->wasit->id,
+                    'peran_wasit' => 'Wasit Utama',
+                ],
+                [
+                    'wasit_id' => $wasit10->wasit->id === $wasit2->wasit->id ? 1 : User::where('email', 'wasit4@awapsi.test')->first()->wasit->id,
+                    'peran_wasit' => 'Asisten Wasit 1',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $surat = SuratTugas::where('nama_pertandingan', 'Piala Soeratin Uji Alur')->firstOrFail();
+        $this->assertEquals('Draft', $surat->status_surat);
+        $this->assertStringContainsString('Bertugas sebagai Wasit dan Asisten Wasit pada Piala Soeratin Uji Alur', $surat->tujuan_penugasan);
+        $this->assertStringContainsString('Petugas diwajibkan hadir di venue paling lambat 2 (dua) jam', $surat->tujuan_penugasan);
+
+        // Manager juga bisa langsung ajukan ke Ketua saat membuat surat baru
+        $wasit3 = User::where('email', 'wasit3@awapsi.test')->first();
+        $this->actingAs($manager)->post('/surat-tugas', [
+            'tanggal_pembuatan' => now()->toDateString(),
+            'memperhatikan' => 'Statuta PSSI Edisi Tahun 2025',
+            'nama_pertandingan' => 'Laga Langsung Ajukan',
+            'tanggal_mulai' => now()->addDays(25)->toDateString(),
+            'tanggal_selesai' => now()->addDays(25)->toDateString(),
+            'tempat_penugasan' => 'Stadion Sabilulungan',
+            'aksi' => 'ajukan',
             'penugasan' => [[
-                'pertandingan_id' => $ptgBaru->id,
-                'wasit_id' => $wasit2->wasit->id,
+                'wasit_id' => $wasit3->wasit->id,
                 'peran_wasit' => 'Wasit Utama',
             ]],
         ])->assertRedirect();
+        $suratLangsung = SuratTugas::where('nama_pertandingan', 'Laga Langsung Ajukan')->firstOrFail();
+        $this->assertEquals('Diajukan', $suratLangsung->status_surat);
+        $this->assertStringContainsString('Bertugas sebagai Wasit pada Laga Langsung Ajukan', $suratLangsung->tujuan_penugasan);
 
-        $surat = SuratTugas::where('tujuan_penugasan', 'Uji Alur Lengkap Surat Tugas')->firstOrFail();
-        $this->assertEquals('Draft', $surat->status_surat);
-
-        // Manager ajukan ke Ketua
+        // Manager ajukan surat Draft ke Ketua
         $this->actingAs($manager)->post("/surat-tugas/{$surat->id}/ajukan")->assertRedirect();
         $surat->refresh();
         $this->assertEquals('Diajukan', $surat->status_surat);
@@ -211,6 +251,23 @@ class AwapsiFeatureTest extends TestCase
         $surat->refresh();
         $this->assertEquals('Terbit', $surat->status_surat);
         $this->assertNotNull($surat->nomor_surat);
+
+        // Setelah Terbit, cek ketersediaan wasit2 di rentang tanggal tersebut -> harus Tidak Tersedia
+        $cekRes = $this->actingAs($manager)->getJson("/surat-tugas/cek-ketersediaan?tanggal_mulai={$tglMatch}&tanggal_selesai={$tglMatch}")
+            ->assertOk()
+            ->json('wasit');
+        $wasit2Status = collect($cekRes)->firstWhere('id', $wasit2->wasit->id);
+        $this->assertFalse($wasit2Status['tersedia']);
+
+        // Pastikan urutan wasit A-Z
+        $namaList = collect($cekRes)->pluck('nama')->all();
+        $sorted = $namaList;
+        sort($sorted, SORT_STRING);
+        $this->assertEquals($sorted, $namaList);
+
+        // Arsip surat tugas dengan pilihan per_page & halaman /surat-tugas Manager
+        $this->actingAs($manager)->get('/arsip/surat?per_page=5')->assertOk();
+        $this->actingAs($manager)->get('/surat-tugas')->assertOk()->assertSee('Rekap Beban Penugasan Wasit');
 
         // BR-11: Wasit yang ditugaskan bisa unduh PDF, wasit lain ditolak
         $this->actingAs($wasit2)->get("/surat-tugas/{$surat->id}/pdf")->assertOk();

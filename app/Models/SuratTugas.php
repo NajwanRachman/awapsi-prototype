@@ -13,12 +13,18 @@ class SuratTugas extends Model
     protected $fillable = [
         'created_by',
         'nomor_surat',
+        'dasar',
+        'memperhatikan',
+        'nama_pertandingan',
+        'tanggal_mulai',
+        'tanggal_selesai',
         'tanggal_pembuatan',
         'tanggal_penetapan',
         'tanggal_terbit',
         'tempat_penugasan',
         'tujuan_penugasan',
         'nama_penandatangan',
+        'nama_sekretaris',
         'file_surat',
         'status_surat',
         'pernah_diajukan',
@@ -27,6 +33,8 @@ class SuratTugas extends Model
     protected function casts(): array
     {
         return [
+            'tanggal_mulai' => 'date',
+            'tanggal_selesai' => 'date',
             'tanggal_pembuatan' => 'date',
             'tanggal_penetapan' => 'date',
             'tanggal_terbit' => 'date',

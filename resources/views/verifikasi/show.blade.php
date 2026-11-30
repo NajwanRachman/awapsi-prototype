@@ -37,8 +37,8 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach($suratTugas->penugasan as $p)
                         <tr>
-                            <td class="px-4 py-2.5 font-medium text-[#172B21]">{{ $p->pertandingan->tajuk }}</td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $p->pertandingan->tanggal_pertandingan->format('d M Y') }} ({{ substr($p->pertandingan->jam_kick_off, 0, 5) }})</td>
+                            <td class="px-4 py-2.5 font-medium text-[#172B21]">{{ $p->nama_kegiatan }}</td>
+                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $p->tanggal_kegiatan }}</td>
                             <td class="px-4 py-2.5 text-xs font-semibold text-slate-800">{{ $p->wasit->user->name }}</td>
                             <td class="px-4 py-2.5"><x-status-badge :status="$p->wasit->jenjang" /></td>
                             <td class="px-4 py-2.5 text-xs">{{ $p->peran_wasit }}</td>

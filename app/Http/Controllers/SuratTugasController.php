@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSuratTugasRequest;
 use App\Models\Penugasan;
-use App\Models\Pertandingan;
 use App\Models\SuratTugas;
 use App\Models\Wasit;
 use App\Services\SuratTugasService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,24 +25,40 @@ class SuratTugasController extends Controller
     {
         Gate::authorize('viewAny', SuratTugas::class);
 
-        $query = SuratTugas::with(['pembuat', 'penugasan.pertandingan.timA', 'penugasan.pertandingan.timB'])
-            ->withCount('penugasan');
+        $pipelineCounts = [
+            'Draft' => SuratTugas::where('status_surat', 'Draft')->count(),
+            'Diajukan' => SuratTugas::where('status_surat', 'Diajukan')->count(),
+            'Perlu Revisi' => SuratTugas::where('status_surat', 'Perlu Revisi')->count(),
+            'Disetujui' => SuratTugas::where('status_surat', 'Disetujui')->count(),
+        ];
 
-        if ($status = $request->string('status')->trim()->value()) {
-            $query->where('status_surat', $status);
-        }
+        $suratAktif = SuratTugas::with(['verifikasi' => fn ($q) => $q->latest('tanggal_verifikasi')])
+            ->withCount('penugasan')
+            ->whereIn('status_surat', ['Perlu Revisi', 'Disetujui', 'Draft', 'Diajukan'])
+            ->orderByRaw("CASE status_surat WHEN 'Perlu Revisi' THEN 1 WHEN 'Disetujui' THEN 2 WHEN 'Draft' THEN 3 WHEN 'Diajukan' THEN 4 ELSE 5 END")
+            ->latest()
+            ->get();
 
-        if ($search = $request->string('q')->trim()->value()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nomor_surat', 'like', "%{$search}%")
-                  ->orWhere('tujuan_penugasan', 'like', "%{$search}%")
-                  ->orWhere('tempat_penugasan', 'like', "%{$search}%");
+        $rekapBebanWasit = Wasit::with(['user', 'penugasan.suratTugas'])
+            ->join('users', 'wasit.user_id', '=', 'users.id')
+            ->where('users.status_akun', 'aktif')
+            ->orderBy('users.name', 'asc')
+            ->select('wasit.*')
+            ->get()
+            ->map(function (Wasit $w) {
+                $terbit = $w->penugasan->filter(fn ($p) => $p->suratTugas?->status_surat === 'Terbit');
+
+                return [
+                    'wasit' => $w,
+                    'total_aktif' => $w->penugasan->count(),
+                    'total_terbit' => $terbit->count(),
+                    'wasit_utama' => $terbit->where('peran_wasit', 'Wasit Utama')->count(),
+                    'asisten' => $terbit->whereIn('peran_wasit', ['Asisten Wasit 1', 'Asisten Wasit 2'])->count(),
+                    'cadangan' => $terbit->where('peran_wasit', 'Wasit Cadangan')->count(),
+                ];
             });
-        }
 
-        $suratList = $query->latest()->paginate(10)->withQueryString();
-
-        return view('surat_tugas.index', compact('suratList'));
+        return view('surat_tugas.index', compact('pipelineCounts', 'suratAktif', 'rekapBebanWasit'));
     }
 
     public function saya(Request $request): View
@@ -57,23 +73,40 @@ class SuratTugasController extends Controller
                 ->paginate(10)
             : SuratTugas::whereRaw('1 = 0')->paginate(10);
 
-        return view('surat_tugas.saya', compact('suratList'));
+        return view('surat_tugas.index', compact('suratList'));
+    }
+
+    public function cekKetersediaan(Request $request): JsonResponse
+    {
+        Gate::authorize('create', SuratTugas::class);
+
+        $validated = $request->validate([
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+            'ignore_surat_id' => ['nullable', 'integer'],
+        ]);
+
+        $wasitList = $this->service->getKetersediaanWasit(
+            $validated['tanggal_mulai'],
+            $validated['tanggal_selesai'],
+            $validated['ignore_surat_id'] ?? null
+        );
+
+        return response()->json(['wasit' => $wasitList]);
     }
 
     public function create(): View
     {
         Gate::authorize('create', SuratTugas::class);
 
-        $pertandinganList = Pertandingan::with(['timA', 'timB', 'stadion', 'kompetisi'])
-            ->orderByDesc('tanggal_pertandingan')
-            ->get();
-
         $wasitList = Wasit::with('user')
-            ->whereHas('user', fn ($q) => $q->where('status_akun', 'aktif'))
-            ->orderBy('jenjang')
+            ->join('users', 'wasit.user_id', '=', 'users.id')
+            ->where('users.status_akun', 'aktif')
+            ->orderBy('users.name', 'asc')
+            ->select('wasit.*')
             ->get();
 
-        return view('surat_tugas.create', compact('pertandinganList', 'wasitList'));
+        return view('surat_tugas.create', compact('wasitList'));
     }
 
     public function store(StoreSuratTugasRequest $request): RedirectResponse
@@ -81,14 +114,33 @@ class SuratTugasController extends Controller
         Gate::authorize('create', SuratTugas::class);
 
         $validated = $request->validated();
-        $this->service->validatePenugasan($validated['penugasan']);
+        $this->service->validatePenugasan(
+            $validated['penugasan'],
+            null,
+            $validated['tanggal_mulai'],
+            $validated['tanggal_selesai']
+        );
 
-        $surat = DB::transaction(function () use ($validated, $request) {
+        $tujuanOtomatis = $this->service->generateTujuanUntuk(
+            $validated['nama_pertandingan'],
+            $validated['tanggal_mulai'],
+            $validated['tanggal_selesai'],
+            $validated['tempat_penugasan'],
+            $validated['penugasan']
+        );
+
+        $surat = DB::transaction(function () use ($validated, $request, $tujuanOtomatis) {
             $surat = SuratTugas::create([
                 'created_by' => $request->user()->id,
+                'dasar' => $validated['dasar'] ?? null,
+                'memperhatikan' => $validated['memperhatikan'],
+                'nama_pertandingan' => $validated['nama_pertandingan'],
+                'tanggal_mulai' => $validated['tanggal_mulai'],
+                'tanggal_selesai' => $validated['tanggal_selesai'],
                 'tanggal_pembuatan' => $validated['tanggal_pembuatan'],
                 'tempat_penugasan' => $validated['tempat_penugasan'],
-                'tujuan_penugasan' => $validated['tujuan_penugasan'],
+                'tujuan_penugasan' => $tujuanOtomatis,
+                'nama_sekretaris' => ! empty($validated['nama_sekretaris']) ? $validated['nama_sekretaris'] : 'Ahmad Djohara',
                 'status_surat' => 'Draft',
                 'pernah_diajukan' => false,
             ]);
@@ -96,7 +148,7 @@ class SuratTugasController extends Controller
             foreach ($validated['penugasan'] as $item) {
                 Penugasan::create([
                     'surat_tugas_id' => $surat->id,
-                    'pertandingan_id' => $item['pertandingan_id'],
+                    'pertandingan_id' => $item['pertandingan_id'] ?? null,
                     'wasit_id' => $item['wasit_id'],
                     'peran_wasit' => $item['peran_wasit'],
                 ]);
@@ -105,7 +157,15 @@ class SuratTugasController extends Controller
             return $surat;
         });
 
-        return redirect()->route('surat-tugas.show', $surat)->with('success', 'Surat penugasan berhasil disimpan sebagai Draft.');
+        if (($validated['aksi'] ?? 'draft') === 'ajukan') {
+            $this->service->ajukan($surat);
+
+            return redirect()->route('surat-tugas.show', $surat)
+                ->with('success', 'Surat penugasan berhasil dibuat dan langsung diajukan ke Ketua AWAPSI.');
+        }
+
+        return redirect()->route('surat-tugas.show', $surat)
+            ->with('success', 'Surat penugasan berhasil disimpan sebagai Draft.');
     }
 
     public function show(SuratTugas $suratTugas): View
@@ -130,10 +190,14 @@ class SuratTugasController extends Controller
         Gate::authorize('update', $suratTugas);
 
         $suratTugas->load('penugasan');
-        $pertandinganList = Pertandingan::with(['timA', 'timB', 'stadion', 'kompetisi'])->orderByDesc('tanggal_pertandingan')->get();
-        $wasitList = Wasit::with('user')->whereHas('user', fn ($q) => $q->where('status_akun', 'aktif'))->orderBy('jenjang')->get();
+        $wasitList = Wasit::with('user')
+            ->join('users', 'wasit.user_id', '=', 'users.id')
+            ->where('users.status_akun', 'aktif')
+            ->orderBy('users.name', 'asc')
+            ->select('wasit.*')
+            ->get();
 
-        return view('surat_tugas.edit', compact('suratTugas', 'pertandinganList', 'wasitList'));
+        return view('surat_tugas.edit', compact('suratTugas', 'wasitList'));
     }
 
     public function update(StoreSuratTugasRequest $request, SuratTugas $suratTugas): RedirectResponse
@@ -141,25 +205,51 @@ class SuratTugasController extends Controller
         Gate::authorize('update', $suratTugas);
 
         $validated = $request->validated();
-        $this->service->validatePenugasan($validated['penugasan'], $suratTugas->id);
+        $this->service->validatePenugasan(
+            $validated['penugasan'],
+            $suratTugas->id,
+            $validated['tanggal_mulai'],
+            $validated['tanggal_selesai']
+        );
 
-        DB::transaction(function () use ($validated, $suratTugas) {
+        $tujuanOtomatis = $this->service->generateTujuanUntuk(
+            $validated['nama_pertandingan'],
+            $validated['tanggal_mulai'],
+            $validated['tanggal_selesai'],
+            $validated['tempat_penugasan'],
+            $validated['penugasan']
+        );
+
+        DB::transaction(function () use ($validated, $suratTugas, $tujuanOtomatis) {
             $suratTugas->update([
+                'dasar' => $validated['dasar'] ?? null,
+                'memperhatikan' => $validated['memperhatikan'],
+                'nama_pertandingan' => $validated['nama_pertandingan'],
+                'tanggal_mulai' => $validated['tanggal_mulai'],
+                'tanggal_selesai' => $validated['tanggal_selesai'],
                 'tanggal_pembuatan' => $validated['tanggal_pembuatan'],
                 'tempat_penugasan' => $validated['tempat_penugasan'],
-                'tujuan_penugasan' => $validated['tujuan_penugasan'],
+                'tujuan_penugasan' => $tujuanOtomatis,
+                'nama_sekretaris' => ! empty($validated['nama_sekretaris']) ? $validated['nama_sekretaris'] : 'Ahmad Djohara',
             ]);
 
             $suratTugas->penugasan()->delete();
             foreach ($validated['penugasan'] as $item) {
                 Penugasan::create([
                     'surat_tugas_id' => $suratTugas->id,
-                    'pertandingan_id' => $item['pertandingan_id'],
+                    'pertandingan_id' => $item['pertandingan_id'] ?? null,
                     'wasit_id' => $item['wasit_id'],
                     'peran_wasit' => $item['peran_wasit'],
                 ]);
             }
         });
+
+        if (($validated['aksi'] ?? 'draft') === 'ajukan') {
+            $this->service->ajukan($suratTugas);
+
+            return redirect()->route('surat-tugas.show', $suratTugas)
+                ->with('success', 'Perubahan surat penugasan disimpan dan langsung diajukan ke Ketua AWAPSI.');
+        }
 
         return redirect()->route('surat-tugas.show', $suratTugas)->with('success', 'Perubahan surat penugasan berhasil disimpan.');
     }
