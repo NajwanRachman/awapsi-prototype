@@ -5,14 +5,14 @@
 
 @section('breadcrumb')
     <span>/</span>
-    <a href="{{ route('report.index') }}" class="hover:text-[#111111]">Report</a>
+    <a href="{{ route('report.index') }}" class="hover:text-[#172B21]">Report</a>
     <span>/</span>
     <span class="text-slate-800">RPT-01</span>
 @endsection
 
 @section('content')
 <div class="space-y-5">
-    <form method="GET" action="{{ route('report.penugasan') }}" class="bg-white p-4 rounded-xl border border-[#EAEAEA] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <form method="GET" action="{{ route('report.penugasan') }}" class="bg-white p-4 rounded-xl border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <select name="wasit_id" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
             <option value="">Semua Wasit</option>
             @foreach($wasitList as $w)
@@ -22,16 +22,16 @@
         <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
         <input type="text" name="tajuk" value="{{ request('tajuk') }}" placeholder="Tajuk pertandingan / tim..." class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
         <div class="flex gap-2">
-            <button type="submit" class="flex-1 px-3 py-2 rounded-lg bg-[#111111] text-white text-xs font-semibold cursor-pointer">Filter</button>
-            <a href="{{ route('report.penugasan.pdf', request()->query()) }}" class="px-3 py-2 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold">Export PDF</a>
+            <button type="submit" class="flex-1 px-3 py-2 rounded-lg bg-[#166534] text-white text-xs font-semibold cursor-pointer">Filter</button>
+            <a href="{{ route('report.penugasan.pdf', request()->query()) }}" class="px-3 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold">Export PDF</a>
         </div>
     </form>
 
-    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
+    <div class="bg-white rounded-xl border border-[#E2E8F0]  overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
                 <thead>
-                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
+                    <tr class="bg-[#F8FAF8] border-b border-[#E2E8F0] text-xs font-semibold text-slate-600">
                         <th class="px-4 py-3">Wasit</th>
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Lokasi</th>
@@ -43,10 +43,10 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($penugasanList as $p)
                         <tr>
-                            <td class="px-4 py-3 text-xs font-semibold text-[#111111]">{{ $p->wasit->user->name }}</td>
+                            <td class="px-4 py-3 text-xs font-semibold text-[#172B21]">{{ $p->wasit->user->name }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $p->tanggal_kegiatan }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $p->lokasi_kegiatan }}</td>
-                            <td class="px-4 py-3 text-xs font-medium text-[#111111]">{{ $p->nama_kegiatan }}</td>
+                            <td class="px-4 py-3 text-xs font-medium text-[#172B21]">{{ $p->nama_kegiatan }}</td>
                             <td class="px-4 py-3 text-xs text-slate-700">{{ $p->peran_wasit }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$p->suratTugas->status_surat" /></td>
                         </tr>
@@ -57,7 +57,7 @@
             </table>
         </div>
         @if($penugasanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $penugasanList->links() }}</div>
+            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $penugasanList->links() }}</div>
         @endif
     </div>
 </div>

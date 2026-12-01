@@ -1,118 +1,126 @@
 ﻿@extends('layouts.app')
 
-@section('title', auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Operasional Penugasan Wasit')
-@section('page-title', auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Operasional Surat Penugasan')
+@section('title', auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan')
+@section('page-title', auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan')
 
 @section('breadcrumb')
     <span>/</span>
-    <span class="text-[#111111] font-semibold">{{ auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan' }}</span>
+    <span class="text-[#172B21] font-medium">{{ auth()->user()->isWasit() ? 'Surat Tugas Saya' : 'Surat Penugasan' }}</span>
 @endsection
 
 @section('content')
 <div class="space-y-6">
     @can('manager-only')
-        {{-- Header & Aksi Utama --}}
-        <div class="aw-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ">
-            <div>
-                <h2 class="text-base font-extrabold text-[#111111]">Workspace Alur Kerja Surat Penugasan</h2>
-                <p class="text-xs text-[#787774]">Fokus pada surat yang membutuhkan tindakan Anda (Revisi, Terbitkan, Draft) serta pantauan beban tugas wasit.</p>
+        {{-- Baris Header & Ringkasan Status Dokumen --}}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Perlu Revisi: <strong class="text-rose-700 tabular-nums">{{ $pipelineCounts['Perlu Revisi'] }}</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Siap Terbit: <strong class="text-[#166534] tabular-nums">{{ $pipelineCounts['Disetujui'] }}</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Draft: <strong class="tabular-nums">{{ $pipelineCounts['Draft'] }}</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
+                    Diajukan: <strong class="text-[#D4A017] tabular-nums">{{ $pipelineCounts['Diajukan'] }}</strong>
+                </span>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
-                <a href="{{ route('arsip.surat') }}" class="btn-secondary">Lihat Semua Arsip &rarr;</a>
-                <a href="{{ route('surat-tugas.create') }}" class="btn-primary">+ Buat Surat Penugasan</a>
+                <a href="{{ route('arsip.surat') }}" class="btn-secondary">Arsip Surat</a>
+                <a href="{{ route('surat-tugas.create') }}" class="btn-primary">+ Buat Surat Tugas</a>
             </div>
         </div>
 
-        {{-- 4 Kartu Pipeline Aktif --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <x-stat-card title="Perlu Revisi" :value="$pipelineCounts['Perlu Revisi']" subtitle="Catatan dari Ketua" accent="rose" />
-            <x-stat-card title="Siap Terbit" :value="$pipelineCounts['Disetujui']" subtitle="Sudah disetujui Ketua" accent="emerald" />
-            <x-stat-card title="Draft" :value="$pipelineCounts['Draft']" subtitle="Belum diajukan" accent="navy" />
-            <x-stat-card title="Menunggu Ketua" :value="$pipelineCounts['Diajukan']" subtitle="Sedang diverifikasi" accent="gold" />
-        </div>
-
-        {{-- Daftar Surat Aktif yang Memerlukan Tindak Lanjut --}}
-        <div class="aw-card overflow-hidden">
-            <div class="px-5 py-4 border-b border-[#EAEAEA] flex items-center justify-between">
-                <div>
-                    <h3 class="text-sm font-bold text-[#111111]">Surat Dalam Proses (Belum Terbit)</h3>
-                    <p class="text-xs text-[#787774]">Diurutkan berdasarkan prioritas tindak lanjut Manager.</p>
-                </div>
-            </div>
-            <div class="divide-y divide-slate-100">
-                @forelse($suratAktif as $surat)
-                    <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#FBFBFA] transition">
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <x-status-badge :status="$surat->status_surat" />
-                                <span class="text-sm font-bold text-[#111111]">{{ $surat->nama_pertandingan ?? 'Draft #' . $surat->id }}</span>
-                            </div>
-                            <p class="text-xs text-[#787774]">
-                                {{ $surat->tempat_penugasan }} &middot;
-                                {{ $surat->tanggal_mulai?->format('d M Y') ?? '-' }} s/d {{ $surat->tanggal_selesai?->format('d M Y') ?? '-' }} &middot;
-                                {{ $surat->penugasan_count }} wasit
-                            </p>
-                            @if($surat->status_surat === 'Perlu Revisi' && $surat->verifikasi->isNotEmpty())
-                                <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 mt-1">
-                                    <strong>Catatan Ketua:</strong> {{ $surat->verifikasi->first()->catatan }}
-                                </p>
-                            @endif
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <a href="{{ route('surat-tugas.show', $surat) }}" class="btn-secondary">Detail</a>
-                            @if($surat->bisaDiubah())
-                                <a href="{{ route('surat-tugas.edit', $surat) }}" class="btn-secondary">Ubah</a>
-                            @endif
-                            @if($surat->bisaDiajukan())
-                                <form method="POST" action="{{ route('surat-tugas.ajukan', $surat) }}" onsubmit="return confirm('Ajukan surat ini ke Ketua AWAPSI?')">
-                                    @csrf
-                                    <button type="submit" class="btn-primary">Ajukan</button>
-                                </form>
-                            @endif
-                            @if($surat->bisaDiterbitkan())
-                                <form method="POST" action="{{ route('surat-tugas.terbitkan', $surat) }}" onsubmit="return confirm('Terbitkan surat tugas resmi?')">
-                                    @csrf
-                                    <button type="submit" class="btn-emerald">Terbitkan</button>
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <div class="p-6"><x-empty-state title="Semua surat sudah terbit" description="Tidak ada surat Draft, Perlu Revisi, atau menunggu penerbitan saat ini." /></div>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- Hasil Olah Data: Rekap Beban Penugasan Wasit --}}
-        <div class="aw-card overflow-hidden">
-            <div class="px-5 py-4 border-b border-[#EAEAEA]">
-                <h3 class="text-sm font-bold text-[#111111]">Rekap Beban Penugasan Wasit (Data Aktual)</h3>
-                <p class="text-xs text-[#787774]">Ringkasan distribusi tugas setiap wasit aktif sebagai pertimbangan pemerataan penugasan.</p>
+        {{-- Register Dokumen Dalam Proses --}}
+        <div class="aw-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                <h2 class="text-sm font-bold text-[#172B21]">Surat Penugasan Dalam Proses</h2>
+                <span class="text-xs text-[#64748B] tabular-nums">{{ $suratAktif->count() }} dokumen</span>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+                <table class="aw-table">
                     <thead>
-                        <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
-                            <th class="px-4 py-3">Nama Wasit</th>
-                            <th class="px-4 py-3">Jenjang</th>
-                            <th class="px-4 py-3">Ketersediaan Master</th>
-                            <th class="px-4 py-3 text-center">Wasit Utama</th>
-                            <th class="px-4 py-3 text-center">Asisten Wasit</th>
-                            <th class="px-4 py-3 text-center">Cadangan</th>
-                            <th class="px-4 py-3 text-center">Total Terbit</th>
+                        <tr>
+                            <th>Pertandingan / Kegiatan</th>
+                            <th>Rentang Tanggal</th>
+                            <th>Stadion / Tempat</th>
+                            <th class="text-center">Wasit</th>
+                            <th>Status</th>
+                            <th class="text-right">Tindakan</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs">
+                    <tbody>
+                        @forelse($suratAktif as $surat)
+                            <tr>
+                                <td>
+                                    <div class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? 'Draft #' . $surat->id }}</div>
+                                    @if($surat->status_surat === 'Perlu Revisi' && $surat->verifikasi->isNotEmpty())
+                                        <div class="text-xs text-rose-700 mt-1">Catatan Ketua: {{ $surat->verifikasi->first()->catatan }}</div>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap text-xs text-[#64748B]">
+                                    {{ $surat->tanggal_mulai?->format('d M Y') ?? '-' }} - {{ $surat->tanggal_selesai?->format('d M Y') ?? '-' }}
+                                </td>
+                                <td class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</td>
+                                <td class="text-center tabular-nums text-xs">{{ $surat->penugasan_count }}</td>
+                                <td class="whitespace-nowrap"><x-status-badge :status="$surat->status_surat" /></td>
+                                <td class="text-right whitespace-nowrap space-x-2">
+                                    <a href="{{ route('surat-tugas.show', $surat) }}" class="btn-tertiary">Detail</a>
+                                    @if($surat->bisaDiubah())
+                                        <a href="{{ route('surat-tugas.edit', $surat) }}" class="btn-tertiary text-[#64748B]">Ubah</a>
+                                    @endif
+                                    @if($surat->bisaDiajukan())
+                                        <form method="POST" action="{{ route('surat-tugas.ajukan', $surat) }}" class="inline" onsubmit="return confirm('Ajukan surat ini ke Ketua AWAPSI?')">
+                                            @csrf
+                                            <button type="submit" class="btn-primary py-1 px-2.5 text-xs">Ajukan</button>
+                                        </form>
+                                    @endif
+                                    @if($surat->bisaDiterbitkan())
+                                        <form method="POST" action="{{ route('surat-tugas.terbitkan', $surat) }}" class="inline" onsubmit="return confirm('Terbitkan surat tugas resmi?')">
+                                            @csrf
+                                            <button type="submit" class="btn-emerald py-1 px-2.5 text-xs">Terbitkan</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6"><x-empty-state title="Tidak ada surat dalam proses" description="Semua surat tugas sudah diterbitkan. Lihat riwayat di Arsip Surat." /></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Rekap Beban Penugasan Wasit --}}
+        <div class="aw-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+                <h2 class="text-sm font-bold text-[#172B21]">Rekap Beban Penugasan Wasit</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="aw-table">
+                    <thead>
+                        <tr>
+                            <th>Nama Wasit</th>
+                            <th>Jenjang</th>
+                            <th>Ketersediaan</th>
+                            <th class="text-center">Wasit Utama</th>
+                            <th class="text-center">Asisten Wasit</th>
+                            <th class="text-center">Cadangan</th>
+                            <th class="text-center">Total Terbit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
                         @foreach($rekapBebanWasit as $row)
-                            <tr class="hover:bg-[#FBFBFA]">
-                                <td class="px-4 py-3 font-semibold text-[#111111]">{{ $row['wasit']->user->name }}</td>
-                                <td class="px-4 py-3"><x-status-badge :status="$row['wasit']->jenjang" /></td>
-                                <td class="px-4 py-3"><x-status-badge :status="$row['wasit']->status_ketersediaan" /></td>
-                                <td class="px-4 py-3 text-center font-semibold text-[#111111]">{{ $row['wasit_utama'] }}</td>
-                                <td class="px-4 py-3 text-center font-semibold text-[#111111]">{{ $row['asisten'] }}</td>
-                                <td class="px-4 py-3 text-center font-semibold text-[#111111]">{{ $row['cadangan'] }}</td>
-                                <td class="px-4 py-3 text-center font-bold text-[#111111]">{{ $row['total_terbit'] }}</td>
+                            <tr>
+                                <td class="font-semibold text-[#172B21]">{{ $row['wasit']->user->name }}</td>
+                                <td class="whitespace-nowrap"><x-status-badge :status="$row['wasit']->jenjang" /></td>
+                                <td class="whitespace-nowrap"><x-status-badge :status="$row['wasit']->status_ketersediaan" /></td>
+                                <td class="text-center tabular-nums">{{ $row['wasit_utama'] }}</td>
+                                <td class="text-center tabular-nums">{{ $row['asisten'] }}</td>
+                                <td class="text-center tabular-nums">{{ $row['cadangan'] }}</td>
+                                <td class="text-center tabular-nums font-bold text-[#166534]">{{ $row['total_terbit'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -122,58 +130,50 @@
     @endcan
 
     @can('wasit-only')
-        <div class="aw-card p-4 ">
-            <h2 class="text-sm font-bold text-[#111111]">Daftar Surat Tugas Resmi (Status Terbit)</h2>
-            <p class="text-xs text-[#787774]">Hanya menampilkan surat tugas resmi yang mencantumkan nama Anda (BR-11).</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
+        <div class="aw-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+                <h2 class="text-sm font-bold text-[#172B21]">Daftar Surat Tugas Resmi</h2>
+            </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+                <table class="aw-table">
                     <thead>
-                        <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
-                            <th class="px-4 py-3">No. Surat / Tanggal</th>
-                            <th class="px-4 py-3">Nama Pertandingan &amp; Lokasi</th>
-                            <th class="px-4 py-3">Peran Anda</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
+                        <tr>
+                            <th>Nomor Surat</th>
+                            <th>Nama Pertandingan &amp; Lokasi</th>
+                            <th>Peran Anda</th>
+                            <th>Tanggal Terbit</th>
+                            <th class="text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody>
                         @forelse($suratList as $surat)
-                            <tr class="hover:bg-[#FBFBFA]">
-                                <td class="px-4 py-3 whitespace-nowrap">
-                                    <div class="text-xs font-bold text-[#111111]">{{ $surat->nomor_surat }}</div>
-                                    <div class="text-[11px] text-[#787774]">Terbit: {{ $surat->tanggal_terbit?->format('d M Y') ?? '-' }}</div>
+                            <tr>
+                                <td class="font-mono font-bold text-[#172B21] whitespace-nowrap">{{ $surat->nomor_surat }}</td>
+                                <td>
+                                    <div class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? '-' }}</div>
+                                    <div class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</div>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <div class="font-medium text-[#111111]">{{ $surat->nama_pertandingan ?? '-' }}</div>
-                                    <div class="text-xs text-[#787774]">{{ $surat->tempat_penugasan }}</div>
+                                <td class="text-xs">
+                                    @foreach($surat->penugasan as $p)
+                                        <div><span class="font-semibold text-[#172B21]">{{ $p->peran_wasit }}</span> ({{ $p->tanggal_kegiatan }})</div>
+                                    @endforeach
                                 </td>
-                                <td class="px-4 py-3 text-xs text-slate-600">
-                                    <div class="space-y-1">
-                                        @foreach($surat->penugasan as $p)
-                                            <div>
-                                                <span class="font-semibold text-[#111111]">{{ $p->peran_wasit }}</span>
-                                                <span class="text-[#787774]">({{ $p->tanggal_kegiatan }})</span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </td>
-                                <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                                    <a href="{{ route('surat-tugas.show', $surat) }}" class="text-xs font-semibold text-[#111111] hover:underline">Detail</a>
-                                    <a href="{{ route('surat-tugas.pdf', $surat) }}" class="text-xs font-semibold text-[#346538] hover:underline">Unduh PDF</a>
+                                <td class="whitespace-nowrap text-xs text-[#64748B]">{{ $surat->tanggal_terbit?->format('d M Y') ?? '-' }}</td>
+                                <td class="text-right space-x-2 whitespace-nowrap">
+                                    <a href="{{ route('surat-tugas.show', $surat) }}" class="btn-tertiary">Detail</a>
+                                    <a href="{{ route('surat-tugas.pdf', $surat) }}" class="btn-primary py-1 px-2.5 text-xs">Unduh PDF</a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="p-6"><x-empty-state title="Belum ada surat tugas" description="Anda belum memiliki surat tugas resmi berstatus Terbit." /></td>
+                                <td colspan="5"><x-empty-state title="Belum ada surat tugas" description="Anda belum memiliki surat tugas resmi berstatus Terbit." /></td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if($suratList->hasPages())
-                <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $suratList->links() }}</div>
+                <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $suratList->links() }}</div>
             @endif
         </div>
     @endcan

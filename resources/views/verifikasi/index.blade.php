@@ -1,69 +1,70 @@
 ﻿@extends('layouts.app')
 
 @section('title', 'Verifikasi Surat Tugas')
-@section('page-title', 'Verifikasi Pengajuan Surat Tugas')
+@section('page-title', 'Verifikasi Surat Tugas')
 
 @section('breadcrumb')
     <span>/</span>
-    <span class="text-slate-800">Verifikasi Surat</span>
+    <span class="text-[#172B21] font-medium">Verifikasi Surat</span>
 @endsection
 
 @section('content')
 <div class="space-y-6">
-    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#EAEAEA]">
-            <h2 class="text-sm font-bold text-[#111111]">Menunggu Verifikasi Ketua AWAPSI</h2>
+    <div class="aw-panel overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+            <h2 class="text-sm font-bold text-[#172B21]">Pengajuan Menunggu Verifikasi</h2>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
+            <table class="aw-table">
                 <thead>
-                    <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
-                        <th class="px-4 py-3">Tanggal</th>
-                        <th class="px-4 py-3">Tujuan &amp; Tempat</th>
-                        <th class="px-4 py-3">Pembuat</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Aksi</th>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Pertandingan / Kegiatan</th>
+                        <th>Tempat</th>
+                        <th>Pembuat</th>
+                        <th>Status</th>
+                        <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody>
                     @forelse($suratMenunggu as $surat)
-                        <tr class="hover:bg-[#FBFBFA]">
-                            <td class="px-4 py-3 text-xs text-slate-600">{{ $surat->tanggal_pembuatan->format('d M Y') }}</td>
-                            <td class="px-4 py-3">
-                                <div class="font-medium text-[#111111]">{{ $surat->tujuan_penugasan }}</div>
-                                <div class="text-xs text-[#787774]">{{ $surat->tempat_penugasan }}</div>
-                            </td>
-                            <td class="px-4 py-3 text-xs text-slate-700">{{ $surat->pembuat?->name }}</td>
-                            <td class="px-4 py-3"><x-status-badge :status="$surat->status_surat" /></td>
-                            <td class="px-4 py-3 text-right">
-                                <a href="{{ route('verifikasi.show', $surat) }}" class="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold">Periksa Surat</a>
+                        <tr>
+                            <td class="whitespace-nowrap text-xs text-[#64748B]">{{ $surat->tanggal_pembuatan->format('d M Y') }}</td>
+                            <td class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? $surat->tujuan_penugasan }}</td>
+                            <td class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</td>
+                            <td class="text-xs">{{ $surat->pembuat?->name }}</td>
+                            <td class="whitespace-nowrap"><x-status-badge :status="$surat->status_surat" /></td>
+                            <td class="text-right whitespace-nowrap">
+                                <a href="{{ route('verifikasi.show', $surat) }}" class="btn-primary py-1 px-2.5 text-xs">Periksa</a>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="p-6"><x-empty-state title="Tidak ada pengajuan menunggu" description="Seluruh pengajuan surat tugas telah diperiksa." /></td></tr>
+                        <tr><td colspan="6"><x-empty-state title="Tidak ada pengajuan menunggu" description="Seluruh pengajuan surat tugas telah diperiksa." /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if($suratMenunggu->hasPages())
-            <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $suratMenunggu->links() }}</div>
+            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $suratMenunggu->links() }}</div>
         @endif
     </div>
 
-    <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
-        <div class="px-5 py-4 border-b border-[#EAEAEA]">
-            <h2 class="text-sm font-bold text-[#111111]">Riwayat Keputusan Verifikasi Terbaru</h2>
+    <div class="aw-panel overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+            <h2 class="text-sm font-bold text-[#172B21]">Keputusan Verifikasi Terbaru</h2>
         </div>
-        <div class="divide-y divide-slate-100">
+        <div class="divide-y divide-[#F1F5F9] text-xs">
             @foreach($riwayatVerifikasi as $s)
-                <div class="px-5 py-3 flex items-center justify-between text-xs">
-                    <div>
-                        <span class="font-semibold text-[#111111]">{{ $s->tujuan_penugasan }}</span>
-                        <span class="text-slate-400 ml-2">{{ $s->nomor_surat ?? '' }}</span>
+                <div class="px-5 py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="font-semibold text-[#172B21]">{{ $s->nama_pertandingan ?? $s->tujuan_penugasan }}</span>
+                        @if($s->nomor_surat)
+                            <span class="font-mono text-[#64748B] ml-2">{{ $s->nomor_surat }}</span>
+                        @endif
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 shrink-0">
                         <x-status-badge :status="$s->status_surat" />
-                        <a href="{{ route('verifikasi.show', $s) }}" class="font-semibold text-[#111111] hover:underline">Lihat</a>
+                        <a href="{{ route('verifikasi.show', $s) }}" class="btn-tertiary">Lihat</a>
                     </div>
                 </div>
             @endforeach

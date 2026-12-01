@@ -5,13 +5,13 @@
 
 @section('breadcrumb')
     <span>/</span>
-    <a href="{{ route('wasit.index') }}" class="hover:text-[#111111]">Data Master Wasit</a>
+    <a href="{{ route('wasit.index') }}" class="hover:text-[#172B21]">Data Master Wasit</a>
     <span>/</span>
     <span class="text-slate-800">Tambah</span>
 @endsection
 
 @section('content')
-<div class="max-w-3xl bg-white rounded-xl border border-[#EAEAEA]  p-6">
+<div class="max-w-3xl bg-white rounded-xl border border-[#E2E8F0]  p-6">
     <form method="POST" action="{{ route('wasit.store') }}" class="space-y-5">
         @csrf
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -66,9 +66,9 @@
             <textarea name="alamat" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111111] outline-none">{{ old('alamat') }}</textarea>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#EAEAEA]">
-            <a href="{{ route('wasit.index') }}" class="px-4 py-2 rounded-lg border border-[#EAEAEA] text-xs font-semibold text-slate-700 hover:bg-[#FBFBFA]">Batal</a>
-            <button type="submit" data-loading-text="Menyimpan..." class="px-5 py-2 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold cursor-pointer">Simpan Wasit</button>
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+            <a href="{{ route('wasit.index') }}" class="px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-slate-700 hover:bg-[#F8FAF8]">Batal</a>
+            <button type="submit" data-loading-text="Menyimpan..." class="px-5 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold cursor-pointer">Simpan Wasit</button>
         </div>
     </form>
 </div>

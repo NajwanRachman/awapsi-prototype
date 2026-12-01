@@ -5,13 +5,13 @@
 
 @section('breadcrumb')
     <span>/</span>
-    <a href="{{ route('laporan-khusus.index') }}" class="hover:text-[#111111]">Laporan Khusus</a>
+    <a href="{{ route('laporan-khusus.index') }}" class="hover:text-[#172B21]">Laporan Khusus</a>
     <span>/</span>
     <span class="text-slate-800">Buat Baru</span>
 @endsection
 
 @section('content')
-<div class="max-w-3xl bg-white rounded-xl border border-[#EAEAEA]  p-6">
+<div class="max-w-3xl aw-panel p-4 sm:p-6">
     <form method="POST" action="{{ route('laporan-khusus.store') }}" enctype="multipart/form-data" class="space-y-4">
         @csrf
         <div>
@@ -52,9 +52,9 @@
             <input type="file" name="lampiran[]" multiple class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold">
         </div>
 
-        <div class="flex justify-end gap-3 pt-4 border-t border-[#EAEAEA]">
-            <a href="{{ route('laporan-khusus.index') }}" class="px-4 py-2 rounded-lg border border-[#EAEAEA] text-xs font-semibold text-slate-700">Batal</a>
-            <button type="submit" data-loading-text="Mengirim..." class="px-5 py-2 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold cursor-pointer">Kirim Laporan Khusus</button>
+        <div class="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+            <a href="{{ route('laporan-khusus.index') }}" class="px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-slate-700">Batal</a>
+            <button type="submit" data-loading-text="Mengirim..." class="px-5 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold cursor-pointer">Kirim Laporan Khusus</button>
         </div>
     </form>
 </div>

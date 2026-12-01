@@ -1,122 +1,116 @@
 ﻿@extends('layouts.app')
 
-@section('title', auth()->user()->isWasit() ? 'Match Summary Saya' : 'Daftar Match Summary')
-@section('page-title', auth()->user()->isWasit() ? 'Match Summary Penugasan Saya' : 'Daftar Match Summary')
+@section('title', auth()->user()->isWasit() ? 'Match Summary Saya' : 'Match Summary')
+@section('page-title', auth()->user()->isWasit() ? 'Match Summary Saya' : 'Match Summary')
 
 @section('breadcrumb')
     <span>/</span>
-    <span class="text-[#111111] font-semibold">Match Summary</span>
+    <span class="text-[#172B21] font-medium">Match Summary</span>
 @endsection
 
 @section('content')
-<div class="space-y-5">
+<div class="space-y-4">
     @can('ketua-or-manager')
-        <form method="GET" action="{{ route('match-summary.index') }}" class="bg-white p-4 rounded-xl border border-[#EAEAEA] flex flex-wrap gap-3 items-center">
-            <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+        <form method="GET" action="{{ route('match-summary.index') }}" class="aw-panel p-3.5 flex flex-wrap gap-2.5 items-center">
+            <select name="status" class="aw-input w-auto">
                 <option value="">Semua Status</option>
                 @foreach(['Draft', 'Terkirim', 'Perlu Revisi', 'Terdokumentasi'] as $st)
                     <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold cursor-pointer">Filter</button>
-            <a href="{{ route('match-summary.index') }}" class="px-3 py-2 rounded-lg border border-[#EAEAEA] text-xs font-semibold text-slate-600">Reset</a>
+            <button type="submit" class="btn-primary">Filter</button>
+            <a href="{{ route('match-summary.index') }}" class="btn-secondary">Reset</a>
         </form>
 
-        <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
+        <div class="aw-panel overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+                <table class="aw-table">
                     <thead>
-                        <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
-                            <th class="px-4 py-3">Pertandingan</th>
-                            <th class="px-4 py-3">Skor Akhir</th>
-                            <th class="px-4 py-3">Wasit Pelapor</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
+                        <tr>
+                            <th>Pertandingan</th>
+                            <th>Skor Akhir</th>
+                            <th>Wasit Utama</th>
+                            <th>Status</th>
+                            <th class="text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody>
                         @forelse($laporanList as $l)
-                            <tr class="hover:bg-[#FBFBFA]">
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-[#111111]">{{ $l->pertandingan->tajuk }}</div>
-                                    <div class="text-xs text-[#787774]">{{ $l->pertandingan->tanggal_pertandingan->format('d M Y') }} &middot; {{ $l->pertandingan->stadion->nama_stadion }}</div>
+                            <tr>
+                                <td>
+                                    <div class="font-semibold text-[#172B21]">{{ $l->pertandingan->tajuk }}</div>
+                                    <div class="text-xs text-[#64748B]">{{ $l->pertandingan->tanggal_pertandingan->format('d M Y') }} &middot; {{ $l->pertandingan->stadion->nama_stadion }}</div>
                                 </td>
-                                <td class="px-4 py-3 font-bold text-slate-800">{{ $l->skor_akhir_a }} - {{ $l->skor_akhir_b }}</td>
-                                <td class="px-4 py-3 text-xs text-slate-700">{{ $l->wasit->user->name }}</td>
-                                <td class="px-4 py-3"><x-status-badge :status="$l->status_laporan" /></td>
-                                <td class="px-4 py-3 text-right space-x-2">
-                                    <a href="{{ route('match-summary.show', $l) }}" class="text-xs font-semibold text-[#111111] hover:underline">Detail &amp; Tinjau</a>
+                                <td class="font-bold font-mono text-[#172B21] whitespace-nowrap">{{ $l->skor_akhir_a }} - {{ $l->skor_akhir_b }}</td>
+                                <td class="text-xs">{{ $l->wasit->user->name }}</td>
+                                <td class="whitespace-nowrap"><x-status-badge :status="$l->status_laporan" /></td>
+                                <td class="text-right space-x-2 whitespace-nowrap">
+                                    <a href="{{ route('match-summary.show', $l) }}" class="btn-tertiary">Detail</a>
                                     @if($l->status_laporan === 'Terdokumentasi')
-                                        <a href="{{ route('match-summary.pdf', $l) }}" class="text-xs font-semibold text-[#346538] hover:underline">PDF</a>
+                                        <a href="{{ route('match-summary.pdf', $l) }}" class="btn-tertiary text-[#64748B]">PDF</a>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="p-6"><x-empty-state title="Belum ada Match Summary" description="Belum ada laporan hasil pertandingan yang masuk." /></td></tr>
+                            <tr><td colspan="5"><x-empty-state title="Belum ada Match Summary" description="Belum ada laporan hasil pertandingan yang masuk." /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if($laporanList->hasPages())
-                <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $laporanList->links() }}</div>
+                <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
             @endif
         </div>
     @endcan
 
     @can('wasit-only')
-        <div class="bg-white rounded-xl border border-[#EAEAEA]  overflow-hidden">
-            <div class="px-5 py-4 border-b border-[#EAEAEA]">
-                <h2 class="text-sm font-bold text-[#111111]">Pertandingan yang Menjadi Tanggung Jawab Anda (Wasit Utama)</h2>
-                <p class="text-xs text-[#787774]">Hanya penugasan sebagai Wasit Utama pada surat tugas resmi yang membuat Match Summary.</p>
+        <div class="aw-panel overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
+                <h2 class="text-sm font-bold text-[#172B21]">Penugasan Wasit Utama</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
+                <table class="aw-table">
                     <thead>
-                        <tr class="bg-[#FBFBFA] border-b border-[#EAEAEA] text-xs font-semibold text-slate-600">
-                            <th class="px-4 py-3">Pertandingan</th>
-                            <th class="px-4 py-3">Jadwal &amp; Stadion</th>
-                            <th class="px-4 py-3">Peran</th>
-                            <th class="px-4 py-3">Status Summary</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
+                        <tr>
+                            <th>Pertandingan</th>
+                            <th>Jadwal &amp; Stadion</th>
+                            <th>Nomor Surat</th>
+                            <th>Status</th>
+                            <th class="text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody>
                         @forelse($penugasanList as $p)
-                            <tr class="hover:bg-[#FBFBFA]">
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-[#111111]">{{ $p->pertandingan->tajuk }}</div>
-                                    <div class="text-xs text-[#787774]">{{ $p->suratTugas->nomor_surat }}</div>
-                                </td>
-                                <td class="px-4 py-3 text-xs text-slate-600">
-                                    {{ $p->pertandingan->tanggal_pertandingan->format('d M Y') }} &middot; {{ $p->pertandingan->stadion->nama_stadion }}
-                                </td>
-                                <td class="px-4 py-3 text-xs text-slate-700">{{ $p->peran_wasit }}</td>
-                                <td class="px-4 py-3">
+                            <tr>
+                                <td class="font-semibold text-[#172B21]">{{ $p->nama_kegiatan }}</td>
+                                <td class="text-xs text-[#64748B]">{{ $p->tanggal_kegiatan }} &middot; {{ $p->lokasi_kegiatan }}</td>
+                                <td class="font-mono text-xs text-[#172B21]">{{ $p->suratTugas->nomor_surat }}</td>
+                                <td class="whitespace-nowrap">
                                     @if($p->laporanWasit)
                                         <x-status-badge :status="$p->laporanWasit->status_laporan" />
                                     @else
-                                        <span class="text-xs text-slate-400">Belum dibuat</span>
+                                        <span class="text-xs text-[#64748B]">Belum dibuat</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right space-x-2">
+                                <td class="text-right space-x-2 whitespace-nowrap">
                                     @if($p->laporanWasit)
-                                        <a href="{{ route('match-summary.show', $p->laporanWasit) }}" class="text-xs font-semibold text-[#111111] hover:underline">Detail</a>
+                                        <a href="{{ route('match-summary.show', $p->laporanWasit) }}" class="btn-tertiary">Detail</a>
                                         @if($p->laporanWasit->bisaDiubahWasit())
-                                            <a href="{{ route('match-summary.edit', $p->laporanWasit) }}" class="text-xs font-semibold text-amber-600 hover:underline">Ubah</a>
+                                            <a href="{{ route('match-summary.edit', $p->laporanWasit) }}" class="btn-secondary py-1 px-2.5 text-xs">Ubah</a>
                                         @endif
                                     @else
-                                        <a href="{{ route('match-summary.create', ['penugasan_id' => $p->id]) }}" class="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#333333] text-white text-xs font-semibold">Buat Summary</a>
+                                        <a href="{{ route('match-summary.create', ['penugasan_id' => $p->id]) }}" class="btn-primary py-1 px-2.5 text-xs">Buat Summary</a>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="p-6"><x-empty-state title="Belum ada penugasan" description="Anda belum memiliki penugasan sebagai Wasit Utama pada surat tugas resmi." /></td></tr>
+                            <tr><td colspan="5"><x-empty-state title="Belum ada penugasan" description="Anda belum memiliki penugasan sebagai Wasit Utama." /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if($penugasanList->hasPages())
-                <div class="px-4 py-3 border-t border-[#EAEAEA]">{{ $penugasanList->links() }}</div>
+                <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $penugasanList->links() }}</div>
             @endif
         </div>
     @endcan

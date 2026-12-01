@@ -1,9 +1,9 @@
 @props(['title', 'value', 'subtitle' => null, 'accent' => 'default'])
 
-<div class="bg-[#FFFFFF] rounded-lg border border-[#EAEAEA] p-5 transition hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-    <p class="text-[11px] font-medium uppercase tracking-wider text-[#787774]">{{ $title }}</p>
-    <p class="mt-2 font-serif text-3xl font-semibold text-[#111111] tracking-tight">{{ $value }}</p>
+<div class="bg-[#FFFFFF] rounded-md border border-[#E2E8F0] px-4 py-3.5">
+    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">{{ $title }}</p>
+    <p class="mt-1.5 text-2xl font-bold text-[#172B21] tabular-nums">{{ $value }}</p>
     @if($subtitle)
-        <p class="mt-1.5 text-xs text-[#787774]">{{ $subtitle }}</p>
+        <p class="mt-1 text-xs text-[#64748B]">{{ $subtitle }}</p>
     @endif
 </div>
