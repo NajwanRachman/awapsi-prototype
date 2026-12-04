@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Match Summary — {{ $laporan->pertandingan->nomor_pertandingan }}</title>
+    <title>Match Summary — {{ $laporan->nomor_referensi }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #172B21; line-height: 1.45; }
         .header { border-bottom: 2px solid #14532D; padding-bottom: 8px; margin-bottom: 14px; text-align: center; }
@@ -19,11 +19,11 @@
 <body>
     <div class="header">
         <h1>MATCH SUMMARY PERTANDINGAN — AWAPSI KABUPATEN BANDUNG</h1>
-        <p>{{ $laporan->pertandingan->kompetisi->nama_kompetisi }} &middot; {{ $laporan->pertandingan->stadion->nama_stadion }} &middot; {{ $laporan->pertandingan->tanggal_pertandingan->format('d F Y') }}</p>
+        <p>{{ $laporan->kompetisi_tampil }} &middot; {{ $laporan->lokasi_pertandingan_tampil }} &middot; {{ $laporan->tanggal_pertandingan_tampil }}</p>
     </div>
 
     <div class="score-box">
-        <div><strong>{{ $laporan->pertandingan->timA->nama_tim }} vs {{ $laporan->pertandingan->timB->nama_tim }}</strong></div>
+        <div><strong>{{ $laporan->nama_tim_a_tampil }} vs {{ $laporan->nama_tim_b_tampil }}</strong></div>
         <div class="score-main">{{ $laporan->skor_akhir_a }} - {{ $laporan->skor_akhir_b }}</div>
         <div>Babak 1: ({{ $laporan->skor_babak_pertama_a }}-{{ $laporan->skor_babak_pertama_b }}) | Babak 2: ({{ $laporan->skor_babak_kedua_a }}-{{ $laporan->skor_babak_kedua_b }}) | Tambahan Waktu: +{{ $laporan->tambahan_waktu_babak_1 }}' / +{{ $laporan->tambahan_waktu_babak_2 }}'</div>
         <div>Wasit Utama: {{ $laporan->wasit->user->name }} | Status: {{ $laporan->status_laporan }}</div>
@@ -36,7 +36,7 @@
         <thead><tr><th>Menit</th><th>Nama Pemain</th><th>No. Punggung</th><th>Tim</th><th>Keterangan</th></tr></thead>
         <tbody>
             @forelse($laporan->kartuPertandingan->where('jenis_kartu', 'Kuning') as $k)
-                <tr><td>{{ $k->menit }}'</td><td>{{ $k->nama_pemain }}</td><td>{{ $k->nomor_punggung ?? '-' }}</td><td>{{ $k->tim->nama_tim }}</td><td>{{ $k->alasan ?? '-' }}</td></tr>
+                <tr><td>{{ $k->menit }}'</td><td>{{ $k->nama_pemain }}</td><td>{{ $k->nomor_punggung ?? '-' }}</td><td>{{ $k->nama_tim_tampil }}</td><td>{{ $k->alasan ?? '-' }}</td></tr>
             @empty
                 <tr><td colspan="5">Tidak ada kartu kuning.</td></tr>
             @endforelse
@@ -48,7 +48,7 @@
         <thead><tr><th>Menit</th><th>Nama Pemain</th><th>No. Punggung</th><th>Tim</th><th>Keterangan</th></tr></thead>
         <tbody>
             @forelse($laporan->kartuPertandingan->where('jenis_kartu', 'Merah') as $k)
-                <tr><td>{{ $k->menit }}'</td><td>{{ $k->nama_pemain }}</td><td>{{ $k->nomor_punggung ?? '-' }}</td><td>{{ $k->tim->nama_tim }}</td><td>{{ $k->alasan ?? '-' }}</td></tr>
+                <tr><td>{{ $k->menit }}'</td><td>{{ $k->nama_pemain }}</td><td>{{ $k->nomor_punggung ?? '-' }}</td><td>{{ $k->nama_tim_tampil }}</td><td>{{ $k->alasan ?? '-' }}</td></tr>
             @empty
                 <tr><td colspan="5">Tidak ada kartu merah.</td></tr>
             @endforelse
@@ -61,7 +61,7 @@
             <thead><tr><th>Menit</th><th>Tim</th><th>Pencetak Gol</th><th>Jenis</th></tr></thead>
             <tbody>
                 @foreach($laporan->detailGol as $g)
-                    <tr><td>{{ $g->menit }}'</td><td>{{ $g->tim->nama_tim }}</td><td>{{ $g->nama_pencetak_gol ?? '-' }}</td><td>{{ $g->jenis_gol }}</td></tr>
+                    <tr><td>{{ $g->menit }}'</td><td>{{ $g->nama_tim_tampil }}</td><td>{{ $g->nama_pencetak_gol ?? '-' }}</td><td>{{ $g->jenis_gol }}</td></tr>
                 @endforeach
             </tbody>
         </table>

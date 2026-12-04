@@ -4,8 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LampiranLaporan;
 use App\Models\LaporanKhusus;
-use App\Models\Penugasan;
-use App\Models\Pertandingan;
+use App\Models\SuratTugas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +19,7 @@ class LaporanKhususController extends Controller
     {
         $user = $request->user();
 
-        $query = LaporanKhusus::with(['pelapor', 'pertandingan.timA', 'pertandingan.timB', 'lampiran']);
+        $query = LaporanKhusus::with(['pelapor', 'suratTugas', 'lampiran']);
 
         if ($user->isWasit()) {
             $query->where('user_id', $user->id);
@@ -47,19 +46,19 @@ class LaporanKhususController extends Controller
 
         if ($user->isWasit()) {
             $wasit = $user->wasit;
-            $pertandinganList = $wasit
-                ? Pertandingan::with(['timA', 'timB', 'stadion'])
-                    ->whereHas('penugasan', fn ($q) => $q->where('wasit_id', $wasit->id)->whereHas('suratTugas', fn ($sq) => $sq->where('status_surat', 'Terbit')))
-                    ->orderByDesc('tanggal_pertandingan')
+            $suratTugasList = $wasit
+                ? SuratTugas::where('status_surat', 'Terbit')
+                    ->whereHas('penugasan', fn ($q) => $q->where('wasit_id', $wasit->id))
+                    ->orderByDesc('tanggal_mulai')
                     ->get()
                 : collect();
         } else {
-            $pertandinganList = Pertandingan::with(['timA', 'timB', 'stadion'])
-                ->orderByDesc('tanggal_pertandingan')
+            $suratTugasList = SuratTugas::where('status_surat', 'Terbit')
+                ->orderByDesc('tanggal_mulai')
                 ->get();
         }
 
-        return view('laporan_khusus.create', compact('pertandinganList'));
+        return view('laporan_khusus.create', compact('suratTugasList'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -67,33 +66,37 @@ class LaporanKhususController extends Controller
         Gate::authorize('create', LaporanKhusus::class);
 
         $validated = $request->validate([
-            'pertandingan_id' => ['required', 'exists:pertandingan,id'],
+            'surat_tugas_id' => ['required', 'exists:surat_tugas,id'],
             'jenis_kejadian' => ['required', 'string', 'max:150'],
             'tanggal_laporan' => ['required', 'date'],
             'kronologi' => ['required', 'string', 'max:5000'],
             'tindakan' => ['required', 'string', 'max:3000'],
             'lampiran.*' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx', 'max:5120'],
         ], [
-            'pertandingan_id.required' => 'Pertandingan wajib dipilih.',
+            'surat_tugas_id.required' => 'Surat tugas / pertandingan wajib dipilih.',
             'jenis_kejadian.required' => 'Jenis kejadian wajib diisi.',
             'kronologi.required' => 'Kronologi kejadian wajib diisi.',
             'tindakan.required' => 'Tindakan yang dilakukan wajib diisi.',
         ]);
 
         $user = $request->user();
-        $penugasanId = null;
-        if ($user->isWasit() && $user->wasit) {
-            $penugasan = Penugasan::where('wasit_id', $user->wasit->id)
-                ->where('pertandingan_id', $validated['pertandingan_id'])
-                ->first();
-            $penugasanId = $penugasan?->id;
+        $suratTugas = SuratTugas::findOrFail($validated['surat_tugas_id']);
+
+        if ($suratTugas->status_surat !== 'Terbit') {
+            return back()->withInput()->withErrors(['surat_tugas_id' => 'Laporan khusus hanya dapat dibuat untuk surat tugas yang sudah terbit.']);
         }
 
-        $laporan = DB::transaction(function () use ($validated, $user, $penugasanId, $request) {
+        if ($user->isWasit()) {
+            $terdaftar = $user->wasit
+                ? $suratTugas->penugasan()->where('wasit_id', $user->wasit->id)->exists()
+                : false;
+            abort_unless($terdaftar, 403, 'Anda tidak terdaftar dalam surat tugas yang dipilih.');
+        }
+
+        $laporan = DB::transaction(function () use ($validated, $user, $suratTugas, $request) {
             $laporan = LaporanKhusus::create([
                 'user_id' => $user->id,
-                'penugasan_id' => $penugasanId,
-                'pertandingan_id' => $validated['pertandingan_id'],
+                'surat_tugas_id' => $suratTugas->id,
                 'jenis_kejadian' => $validated['jenis_kejadian'],
                 'tanggal_laporan' => $validated['tanggal_laporan'],
                 'kronologi' => $validated['kronologi'],
@@ -124,7 +127,7 @@ class LaporanKhususController extends Controller
     {
         Gate::authorize('view', $laporanKhusus);
 
-        $laporanKhusus->load(['pelapor', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'lampiran']);
+        $laporanKhusus->load(['pelapor', 'suratTugas', 'lampiran']);
 
         return view('laporan_khusus.show', ['laporan' => $laporanKhusus]);
     }

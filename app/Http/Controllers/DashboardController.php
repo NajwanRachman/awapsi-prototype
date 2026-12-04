@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\LaporanKhusus;
 use App\Models\LaporanWasit;
 use App\Models\Penugasan;
-use App\Models\Pertandingan;
 use App\Models\SuratTugas;
 use App\Models\VerifikasiSurat;
 use App\Models\Wasit;
@@ -40,7 +39,7 @@ class DashboardController extends Controller
                 ->take(6)
                 ->get();
 
-            $pengajuanMenunggu = SuratTugas::with(['pembuat', 'penugasan.pertandingan.timA', 'penugasan.pertandingan.timB'])
+            $pengajuanMenunggu = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
                 ->where('status_surat', 'Diajukan')
                 ->latest()
                 ->take(5)
@@ -51,17 +50,12 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
-            $pertandinganTerbaru = Pertandingan::with(['timA', 'timB', 'stadion', 'kompetisi'])
-                ->orderByDesc('tanggal_pertandingan')
-                ->take(5)
-                ->get();
-
             $aktivitasTerbaru = VerifikasiSurat::with(['verifikator', 'suratTugas'])
                 ->latest('tanggal_verifikasi')
                 ->take(5)
                 ->get();
 
-            $laporanKhususTerbaru = LaporanKhusus::with(['pelapor', 'pertandingan.timA', 'pertandingan.timB'])
+            $laporanKhususTerbaru = LaporanKhusus::with(['pelapor', 'suratTugas'])
                 ->latest()
                 ->take(5)
                 ->get();
@@ -73,7 +67,6 @@ class DashboardController extends Controller
                 'grafikPenugasan',
                 'pengajuanMenunggu',
                 'suratTerbaru',
-                'pertandinganTerbaru',
                 'aktivitasTerbaru',
                 'laporanKhususTerbaru'
             ));
@@ -94,15 +87,16 @@ class DashboardController extends Controller
                 ->take(6)
                 ->get();
 
-            $matchSummaryMasuk = LaporanWasit::with(['pertandingan.timA', 'pertandingan.timB', 'wasit.user'])
+            $matchSummaryMasuk = LaporanWasit::with(['penugasan.suratTugas', 'wasit.user'])
                 ->where('status_laporan', 'Terkirim')
                 ->latest()
                 ->take(5)
                 ->get();
 
-            $pertandinganMendatang = Pertandingan::with(['timA', 'timB', 'stadion', 'kompetisi'])
-                ->whereDate('tanggal_pertandingan', '>=', now()->toDateString())
-                ->orderBy('tanggal_pertandingan')
+            $pertandinganMendatang = SuratTugas::withCount('penugasan')
+                ->where('status_surat', 'Terbit')
+                ->whereDate('tanggal_selesai', '>=', now()->toDateString())
+                ->orderBy('tanggal_mulai')
                 ->take(5)
                 ->get();
 
@@ -112,14 +106,14 @@ class DashboardController extends Controller
         // Dashboard Wasit
         $wasit = $user->wasit;
         $penugasanSaya = $wasit
-            ? Penugasan::with(['suratTugas', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'laporanWasit'])
+            ? Penugasan::with(['suratTugas', 'laporanWasit'])
                 ->where('wasit_id', $wasit->id)
                 ->whereHas('suratTugas', fn ($q) => $q->where('status_surat', 'Terbit'))
                 ->latest()
                 ->get()
             : collect();
 
-        $laporanKhususSaya = LaporanKhusus::with(['pertandingan.timA', 'pertandingan.timB'])
+        $laporanKhususSaya = LaporanKhusus::with(['suratTugas'])
             ->where('user_id', $user->id)
             ->latest()
             ->take(4)

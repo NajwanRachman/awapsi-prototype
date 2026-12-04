@@ -13,7 +13,7 @@ class ArsipController extends Controller
 {
     public function surat(Request $request): View
     {
-        $query = SuratTugas::with(['pembuat', 'penugasan.wasit.user', 'penugasan.pertandingan.timA', 'penugasan.pertandingan.timB']);
+        $query = SuratTugas::with(['pembuat', 'penugasan.wasit.user']);
 
         if ($status = $request->string('status')->trim()->value()) {
             $query->where('status_surat', $status);
@@ -40,13 +40,13 @@ class ArsipController extends Controller
 
     public function matchSummary(Request $request): View
     {
-        $query = LaporanWasit::with(['pertandingan.timA', 'pertandingan.timB', 'wasit.user', 'penugasan.suratTugas']);
+        $query = LaporanWasit::with(['wasit.user', 'penugasan.suratTugas']);
 
         if ($status = $request->string('status')->trim()->value()) {
             $query->where('status_laporan', $status);
         }
         if ($tanggal = $request->string('tanggal')->trim()->value()) {
-            $query->whereHas('pertandingan', fn ($q) => $q->whereDate('tanggal_pertandingan', $tanggal));
+            $query->whereHas('penugasan.suratTugas', fn ($q) => $q->whereDate('tanggal_mulai', '<=', $tanggal)->whereDate('tanggal_selesai', '>=', $tanggal));
         }
         if ($wasitId = $request->integer('wasit_id')) {
             $query->where('wasit_id', $wasitId);
@@ -64,7 +64,7 @@ class ArsipController extends Controller
     public function riwayatPenugasan(Request $request): View
     {
         $user = $request->user();
-        $query = Penugasan::with(['suratTugas', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'wasit.user', 'laporanWasit']);
+        $query = Penugasan::with(['suratTugas', 'wasit.user', 'laporanWasit']);
 
         if ($user->isWasit()) {
             $query->where('wasit_id', $user->wasit?->id ?? 0);

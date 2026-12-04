@@ -66,7 +66,7 @@ class SuratTugasController extends Controller
         $wasit = $request->user()->wasit;
 
         $suratList = $wasit
-            ? SuratTugas::with(['penugasan' => fn ($q) => $q->where('wasit_id', $wasit->id)->with(['pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion'])])
+            ? SuratTugas::with(['penugasan' => fn ($q) => $q->where('wasit_id', $wasit->id)])
                 ->where('status_surat', 'Terbit')
                 ->whereHas('penugasan', fn ($q) => $q->where('wasit_id', $wasit->id))
                 ->latest('tanggal_terbit')
@@ -148,7 +148,6 @@ class SuratTugasController extends Controller
             foreach ($validated['penugasan'] as $item) {
                 Penugasan::create([
                     'surat_tugas_id' => $surat->id,
-                    'pertandingan_id' => $item['pertandingan_id'] ?? null,
                     'wasit_id' => $item['wasit_id'],
                     'peran_wasit' => $item['peran_wasit'],
                 ]);
@@ -176,10 +175,6 @@ class SuratTugasController extends Controller
             'pembuat',
             'verifikasi.verifikator',
             'penugasan.wasit.user',
-            'penugasan.pertandingan.timA',
-            'penugasan.pertandingan.timB',
-            'penugasan.pertandingan.stadion',
-            'penugasan.pertandingan.kompetisi',
         ]);
 
         return view('surat_tugas.show', compact('suratTugas'));
@@ -237,7 +232,6 @@ class SuratTugasController extends Controller
             foreach ($validated['penugasan'] as $item) {
                 Penugasan::create([
                     'surat_tugas_id' => $suratTugas->id,
-                    'pertandingan_id' => $item['pertandingan_id'] ?? null,
                     'wasit_id' => $item['wasit_id'],
                     'peran_wasit' => $item['peran_wasit'],
                 ]);
@@ -282,10 +276,6 @@ class SuratTugasController extends Controller
         $surat = $suratTugas->load([
             'pembuat',
             'penugasan.wasit.user',
-            'penugasan.pertandingan.timA',
-            'penugasan.pertandingan.timB',
-            'penugasan.pertandingan.stadion',
-            'penugasan.pertandingan.kompetisi',
         ]);
 
         $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');

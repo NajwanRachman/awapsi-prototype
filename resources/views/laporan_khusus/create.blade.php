@@ -15,12 +15,12 @@
     <form method="POST" action="{{ route('laporan-khusus.store') }}" enctype="multipart/form-data" class="space-y-4">
         @csrf
         <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Pertandingan Terkait *</label>
-            <select name="pertandingan_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <option value="">-- Pilih Pertandingan --</option>
-                @foreach($pertandinganList as $ptg)
-                    <option value="{{ $ptg->id }}" @selected(old('pertandingan_id') == $ptg->id)>
-                        {{ $ptg->nomor_pertandingan }}: {{ $ptg->tajuk }} ({{ $ptg->tanggal_pertandingan->format('d M Y') }})
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Surat Tugas / Pertandingan Terkait *</label>
+            <select name="surat_tugas_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="">-- Pilih Surat Tugas / Pertandingan --</option>
+                @foreach($suratTugasList as $st)
+                    <option value="{{ $st->id }}" @selected(old('surat_tugas_id') == $st->id)>
+                        {{ $st->nomor_surat ?? 'Surat #' . $st->id }}: {{ $st->nama_pertandingan }} ({{ $st->tanggal_mulai?->format('d M Y') ?? '-' }} · {{ $st->tempat_penugasan }})
                     </option>
                 @endforeach
             </select>

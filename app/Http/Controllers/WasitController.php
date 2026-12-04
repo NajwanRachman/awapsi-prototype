@@ -90,9 +90,6 @@ class WasitController extends Controller
         $wasit->load([
             'user',
             'penugasan.suratTugas',
-            'penugasan.pertandingan.timA',
-            'penugasan.pertandingan.timB',
-            'penugasan.pertandingan.stadion',
             'penugasan.laporanWasit',
         ]);
 

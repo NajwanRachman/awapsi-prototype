@@ -7,7 +7,6 @@ use App\Models\FotoMatchSummary;
 use App\Models\KartuPertandingan;
 use App\Models\LaporanWasit;
 use App\Models\Penugasan;
-use App\Models\Pertandingan;
 use App\Notifications\AwapsiNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +29,7 @@ class MatchSummaryController extends Controller
             $wasit = $user->wasit;
             // Hanya Wasit Utama yang membuat laporan Match Summary
             $penugasanList = $wasit
-                ? Penugasan::with(['suratTugas', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'laporanWasit'])
+                ? Penugasan::with(['suratTugas', 'laporanWasit'])
                     ->where('wasit_id', $wasit->id)
                     ->where('peran_wasit', 'Wasit Utama')
                     ->whereHas('suratTugas', fn ($q) => $q->where('status_surat', 'Terbit'))
@@ -40,7 +40,7 @@ class MatchSummaryController extends Controller
             return view('match_summary.index', compact('penugasanList'));
         }
 
-        $query = LaporanWasit::with(['pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'wasit.user', 'penugasan.suratTugas']);
+        $query = LaporanWasit::with(['wasit.user', 'penugasan.suratTugas']);
 
         if ($status = $request->string('status')->trim()->value()) {
             $query->where('status_laporan', $status);
@@ -56,13 +56,15 @@ class MatchSummaryController extends Controller
         $user = $request->user();
         abort_unless($user->isWasit(), 403);
 
-        $penugasan = Penugasan::with(['suratTugas', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'pertandingan.kompetisi', 'pertandingan.penugasan.wasit.user', 'laporanWasit'])
-            ->findOrFail($request->integer('penugasan_id'));
+        $penugasan = Penugasan::with([
+            'suratTugas.penugasan.wasit.user',
+            'laporanWasit',
+        ])->findOrFail($request->integer('penugasan_id'));
 
         if (
             $penugasan->wasit_id !== $user->wasit?->id
             || $penugasan->peran_wasit !== 'Wasit Utama'
-            || $penugasan->suratTugas->status_surat !== 'Terbit'
+            || $penugasan->suratTugas?->status_surat !== 'Terbit'
         ) {
             abort(403, 'Hanya Wasit Utama yang ditugaskan pada surat resmi yang dapat membuat Match Summary.');
         }
@@ -71,16 +73,21 @@ class MatchSummaryController extends Controller
             return redirect()->route('match-summary.edit', $penugasan->laporanWasit);
         }
 
+        $daftarPerangkat = $penugasan->suratTugas?->penugasan ?? collect();
         $perangkatDefault = [
-            'asisten_wasit_1' => $penugasan->pertandingan->penugasan->firstWhere('peran_wasit', 'Asisten Wasit 1')?->wasit?->user?->name ?? '',
-            'asisten_wasit_2' => $penugasan->pertandingan->penugasan->firstWhere('peran_wasit', 'Asisten Wasit 2')?->wasit?->user?->name ?? '',
-            'wasit_pengganti' => $penugasan->pertandingan->penugasan->firstWhere('peran_wasit', 'Wasit Cadangan')?->wasit?->user?->name ?? '',
+            'asisten_wasit_1' => $daftarPerangkat->firstWhere('peran_wasit', 'Asisten Wasit 1')?->wasit?->user?->name ?? '',
+            'asisten_wasit_2' => $daftarPerangkat->firstWhere('peran_wasit', 'Asisten Wasit 2')?->wasit?->user?->name ?? '',
+            'wasit_pengganti' => $daftarPerangkat->firstWhere('peran_wasit', 'Wasit Cadangan')?->wasit?->user?->name ?? '',
         ];
+
+        [$namaTimA, $namaTimB] = $this->resolveTimNames($penugasan);
 
         return view('match_summary.form', [
             'penugasan' => $penugasan,
             'laporan' => null,
             'perangkatDefault' => $perangkatDefault,
+            'namaTimA' => $namaTimA,
+            'namaTimB' => $namaTimB,
         ]);
     }
 
@@ -89,7 +96,7 @@ class MatchSummaryController extends Controller
         $user = $request->user();
         abort_unless($user->isWasit(), 403);
 
-        $penugasan = Penugasan::with(['suratTugas', 'pertandingan', 'laporanWasit'])->findOrFail($request->integer('penugasan_id'));
+        $penugasan = Penugasan::with(['suratTugas', 'laporanWasit'])->findOrFail($request->integer('penugasan_id'));
 
         if (
             $penugasan->wasit_id !== $user->wasit?->id
@@ -103,18 +110,20 @@ class MatchSummaryController extends Controller
             return redirect()->route('match-summary.show', $penugasan->laporanWasit);
         }
 
-        $validated = $this->validatePayload($request, $penugasan->pertandingan);
+        $validated = $this->validatePayload($request);
         $aksi = $request->input('aksi', 'draft');
         $statusLaporan = $aksi === 'kirim' ? 'Terkirim' : 'Draft';
+        [$defaultTimA, $defaultTimB] = $this->resolveTimNames($penugasan);
 
-        $laporan = DB::transaction(function () use ($validated, $penugasan, $statusLaporan, $request) {
+        $laporan = DB::transaction(function () use ($validated, $penugasan, $statusLaporan, $request, $defaultTimA, $defaultTimB) {
             $laporan = LaporanWasit::create([
                 'penugasan_id' => $penugasan->id,
-                'pertandingan_id' => $penugasan->pertandingan_id,
                 'wasit_id' => $penugasan->wasit_id,
                 'asisten_wasit_1' => $validated['asisten_wasit_1'],
                 'asisten_wasit_2' => $validated['asisten_wasit_2'],
                 'wasit_pengganti' => $validated['wasit_pengganti'] ?? null,
+                'nama_tim_a' => ! empty($validated['nama_tim_a']) ? $validated['nama_tim_a'] : $defaultTimA,
+                'nama_tim_b' => ! empty($validated['nama_tim_b']) ? $validated['nama_tim_b'] : $defaultTimB,
                 'skor_babak_pertama_a' => $validated['skor_babak_pertama_a'] ?? 0,
                 'skor_babak_pertama_b' => $validated['skor_babak_pertama_b'] ?? 0,
                 'skor_babak_kedua_a' => $validated['skor_babak_kedua_a'] ?? 0,
@@ -154,15 +163,11 @@ class MatchSummaryController extends Controller
         Gate::authorize('view', $matchSummary);
 
         $matchSummary->load([
-            'pertandingan.timA',
-            'pertandingan.timB',
-            'pertandingan.stadion',
-            'pertandingan.kompetisi',
             'wasit.user',
             'penugasan.suratTugas',
             'reviewer',
-            'detailGol.tim',
-            'kartuPertandingan.tim',
+            'detailGol',
+            'kartuPertandingan',
             'fotoBukti',
         ]);
 
@@ -174,14 +179,13 @@ class MatchSummaryController extends Controller
         Gate::authorize('update', $matchSummary);
 
         $matchSummary->load([
-            'penugasan.pertandingan.timA',
-            'penugasan.pertandingan.timB',
-            'penugasan.pertandingan.stadion',
-            'penugasan.pertandingan.kompetisi',
+            'penugasan.suratTugas',
             'detailGol',
             'kartuPertandingan',
             'fotoBukti',
         ]);
+
+        [$namaTimA, $namaTimB] = $this->resolveTimNames($matchSummary->penugasan, $matchSummary);
 
         return view('match_summary.form', [
             'penugasan' => $matchSummary->penugasan,
@@ -191,6 +195,8 @@ class MatchSummaryController extends Controller
                 'asisten_wasit_2' => $matchSummary->asisten_wasit_2 ?? '',
                 'wasit_pengganti' => $matchSummary->wasit_pengganti ?? '',
             ],
+            'namaTimA' => $namaTimA,
+            'namaTimB' => $namaTimB,
         ]);
     }
 
@@ -198,15 +204,18 @@ class MatchSummaryController extends Controller
     {
         Gate::authorize('update', $matchSummary);
 
-        $validated = $this->validatePayload($request, $matchSummary->pertandingan);
+        $validated = $this->validatePayload($request);
         $aksi = $request->input('aksi', 'draft');
         $statusLaporan = $aksi === 'kirim' ? 'Terkirim' : $matchSummary->status_laporan;
+        [$defaultTimA, $defaultTimB] = $this->resolveTimNames($matchSummary->penugasan, $matchSummary);
 
-        DB::transaction(function () use ($validated, $matchSummary, $statusLaporan, $request) {
+        DB::transaction(function () use ($validated, $matchSummary, $statusLaporan, $request, $defaultTimA, $defaultTimB) {
             $matchSummary->update([
                 'asisten_wasit_1' => $validated['asisten_wasit_1'],
                 'asisten_wasit_2' => $validated['asisten_wasit_2'],
                 'wasit_pengganti' => $validated['wasit_pengganti'] ?? null,
+                'nama_tim_a' => ! empty($validated['nama_tim_a']) ? $validated['nama_tim_a'] : $defaultTimA,
+                'nama_tim_b' => ! empty($validated['nama_tim_b']) ? $validated['nama_tim_b'] : $defaultTimB,
                 'skor_babak_pertama_a' => $validated['skor_babak_pertama_a'] ?? 0,
                 'skor_babak_pertama_b' => $validated['skor_babak_pertama_b'] ?? 0,
                 'skor_babak_kedua_a' => $validated['skor_babak_kedua_a'] ?? 0,
@@ -285,11 +294,14 @@ class MatchSummaryController extends Controller
             'tanggal_dokumentasi' => $validated['keputusan'] === 'Terdokumentasi' ? now() : null,
         ]);
 
+        $matchSummary->loadMissing(['penugasan.suratTugas']);
+        $namaPertandingan = $matchSummary->nama_pertandingan;
+
         $matchSummary->wasit?->user?->notify(new AwapsiNotification(
             $validated['keputusan'] === 'Terdokumentasi' ? 'Match Summary Terdokumentasi' : 'Match Summary Perlu Revisi',
             $validated['keputusan'] === 'Terdokumentasi'
-                ? "Match Summary {$matchSummary->pertandingan->tajuk} telah ditetapkan sebagai dokumentasi final."
-                : "Match Summary {$matchSummary->pertandingan->tajuk} dikembalikan: {$validated['catatan_revisi']}",
+                ? "Match Summary {$namaPertandingan} telah ditetapkan sebagai dokumentasi final."
+                : "Match Summary {$namaPertandingan} dikembalikan: {$validated['catatan_revisi']}",
             $validated['keputusan'] === 'Terdokumentasi' ? 'ms_terdokumentasi' : 'ms_revisi',
             route('match-summary.show', $matchSummary)
         ));
@@ -302,30 +314,47 @@ class MatchSummaryController extends Controller
         Gate::authorize('view', $matchSummary);
 
         $matchSummary->load([
-            'pertandingan.timA',
-            'pertandingan.timB',
-            'pertandingan.stadion',
-            'pertandingan.kompetisi',
             'wasit.user',
             'penugasan.suratTugas',
-            'detailGol.tim',
-            'kartuPertandingan.tim',
+            'detailGol',
+            'kartuPertandingan',
             'fotoBukti',
         ]);
 
         $pdf = Pdf::loadView('pdf.match-summary', ['laporan' => $matchSummary])->setPaper('a4', 'portrait');
+        $slugRef = Str::slug($matchSummary->nomor_referensi ?: ('ms-' . $matchSummary->id));
 
-        return $pdf->download("match-summary-{$matchSummary->pertandingan->nomor_pertandingan}.pdf");
+        return $pdf->download("match-summary-{$slugRef}.pdf");
     }
 
-    private function validatePayload(Request $request, Pertandingan $pertandingan): array
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function resolveTimNames(?Penugasan $penugasan, ?LaporanWasit $laporan = null): array
     {
-        $timValid = [$pertandingan->tim_a_id, $pertandingan->tim_b_id];
+        if ($laporan && (! empty($laporan->nama_tim_a) || ! empty($laporan->nama_tim_b))) {
+            return [
+                $laporan->nama_tim_a ?: 'Tim Tuan Rumah',
+                $laporan->nama_tim_b ?: 'Tim Tamu',
+            ];
+        }
 
+        $namaPertandingan = trim((string) ($penugasan?->suratTugas?->nama_pertandingan ?? ''));
+        if ($namaPertandingan !== '' && preg_match('/^(.+?)\s+vs\.?\s+(.+)$/i', $namaPertandingan, $m)) {
+            return [trim($m[1]), trim($m[2])];
+        }
+
+        return ['Tim Tuan Rumah', 'Tim Tamu'];
+    }
+
+    private function validatePayload(Request $request): array
+    {
         return $request->validate([
             'asisten_wasit_1' => ['required', 'string', 'max:150'],
             'asisten_wasit_2' => ['required', 'string', 'max:150'],
             'wasit_pengganti' => ['nullable', 'string', 'max:150'],
+            'nama_tim_a' => ['nullable', 'string', 'max:150'],
+            'nama_tim_b' => ['nullable', 'string', 'max:150'],
 
             'skor_babak_pertama_a' => ['nullable', 'integer', 'min:0', 'max:50'],
             'skor_babak_pertama_b' => ['nullable', 'integer', 'min:0', 'max:50'],
@@ -348,7 +377,7 @@ class MatchSummaryController extends Controller
             'bukti_foto.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
 
             'gol' => ['nullable', 'array'],
-            'gol.*.tim_id' => ['required_with:gol', Rule::in($timValid)],
+            'gol.*.nama_tim' => ['required_with:gol', 'string', 'max:150'],
             'gol.*.nama_pencetak_gol' => ['nullable', 'string', 'max:150'],
             'gol.*.menit' => ['required_with:gol', 'integer', 'min:1', 'max:150'],
             'gol.*.jenis_gol' => ['required_with:gol', Rule::in(['Normal', 'Penalti', 'Bunuh Diri'])],
@@ -356,7 +385,7 @@ class MatchSummaryController extends Controller
             'kartu' => ['nullable', 'array'],
             'kartu.*.nama_pemain' => ['required_with:kartu', 'string', 'max:150'],
             'kartu.*.nomor_punggung' => ['nullable', 'string', 'max:10'],
-            'kartu.*.tim_id' => ['required_with:kartu', Rule::in($timValid)],
+            'kartu.*.nama_tim' => ['required_with:kartu', 'string', 'max:150'],
             'kartu.*.jenis_kartu' => ['required_with:kartu', Rule::in(['Kuning', 'Merah'])],
             'kartu.*.menit' => ['required_with:kartu', 'integer', 'min:1', 'max:150'],
             'kartu.*.alasan' => ['nullable', 'string', 'max:255'],
@@ -368,7 +397,7 @@ class MatchSummaryController extends Controller
             'bukti_foto.*.mimes' => 'File bukti harus berupa foto JPG, JPEG, PNG, atau WEBP.',
             'bukti_foto.*.max' => 'Ukuran setiap foto bukti maksimal 5 MB.',
             'kartu.*.nama_pemain.required_with' => 'Nama pemain pada catatan kartu wajib diisi.',
-            'kartu.*.tim_id.in' => 'Tim pada kartu harus salah satu dari kedua tim yang bertanding.',
+            'kartu.*.nama_tim.required_with' => 'Tim pada catatan kartu wajib dipilih.',
             'kartu.*.menit.required_with' => 'Menit kejadian kartu wajib diisi.',
         ]);
     }
@@ -376,12 +405,12 @@ class MatchSummaryController extends Controller
     private function syncEvents(LaporanWasit $laporan, array $validated): void
     {
         foreach ($validated['gol'] ?? [] as $g) {
-            if (empty($g['tim_id']) || empty($g['menit'])) {
+            if (empty($g['nama_tim']) || empty($g['menit'])) {
                 continue;
             }
             DetailGol::create([
                 'laporan_wasit_id' => $laporan->id,
-                'tim_id' => $g['tim_id'],
+                'nama_tim' => $g['nama_tim'],
                 'nama_pencetak_gol' => $g['nama_pencetak_gol'] ?? null,
                 'menit' => $g['menit'],
                 'jenis_gol' => $g['jenis_gol'] ?? 'Normal',
@@ -389,12 +418,12 @@ class MatchSummaryController extends Controller
         }
 
         foreach ($validated['kartu'] ?? [] as $k) {
-            if (empty($k['nama_pemain']) || empty($k['tim_id']) || empty($k['menit'])) {
+            if (empty($k['nama_pemain']) || empty($k['nama_tim']) || empty($k['menit'])) {
                 continue;
             }
             KartuPertandingan::create([
                 'laporan_wasit_id' => $laporan->id,
-                'tim_id' => $k['tim_id'],
+                'nama_tim' => $k['nama_tim'],
                 'nama_pemain' => $k['nama_pemain'],
                 'nomor_punggung' => $k['nomor_punggung'] ?? null,
                 'jenis_kartu' => $k['jenis_kartu'],
@@ -423,11 +452,12 @@ class MatchSummaryController extends Controller
 
     private function notifyManagers(LaporanWasit $laporan): void
     {
+        $laporan->loadMissing(['penugasan.suratTugas']);
         $managers = \App\Models\User::where('role', 'manager')->where('status_akun', 'aktif')->get();
         foreach ($managers as $manager) {
             $manager->notify(new AwapsiNotification(
                 'Match Summary Dikirim Wasit',
-                "Match Summary pertandingan {$laporan->pertandingan->tajuk} telah dikirim dan menunggu pemeriksaan.",
+                "Match Summary pertandingan {$laporan->nama_pertandingan} telah dikirim dan menunggu pemeriksaan.",
                 'ms_terkirim',
                 route('match-summary.show', $laporan)
             ));

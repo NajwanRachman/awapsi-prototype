@@ -26,7 +26,6 @@ class StoreSuratTugasRequest extends FormRequest
             'tanggal_pembuatan' => ['required', 'date'],
             'aksi' => ['nullable', Rule::in(['draft', 'ajukan'])],
             'penugasan' => ['required', 'array', 'min:1'],
-            'penugasan.*.pertandingan_id' => ['nullable', 'exists:pertandingan,id'],
             'penugasan.*.wasit_id' => ['required', 'exists:wasit,id'],
             'penugasan.*.peran_wasit' => ['required', Rule::in(['Wasit Utama', 'Asisten Wasit 1', 'Asisten Wasit 2', 'Wasit Cadangan'])],
         ];

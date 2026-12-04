@@ -57,6 +57,11 @@ class SuratTugas extends Model
         return $this->hasMany(Penugasan::class);
     }
 
+    public function laporanKhusus(): HasMany
+    {
+        return $this->hasMany(LaporanKhusus::class);
+    }
+
     public function bisaDiubah(): bool
     {
         return in_array($this->status_surat, ['Draft', 'Perlu Revisi'], true);

@@ -32,8 +32,8 @@
             @foreach($laporanList as $i => $l)
                 <tr>
                     <td>{{ $i + 1 }}</td>
-                    <td>{{ $l->pertandingan->tanggal_pertandingan->format('d/m/Y') }}</td>
-                    <td>{{ $l->pertandingan->tajuk }}</td>
+                    <td>{{ $l->tanggal_pertandingan_tampil }}</td>
+                    <td>{{ $l->nama_pertandingan }}</td>
                     <td>{{ $l->skor_akhir_a }} - {{ $l->skor_akhir_b }}</td>
                     <td>{{ $l->wasit->user->name }}</td>
                     <td>{{ $l->kartuPertandingan->where('jenis_kartu', 'Kuning')->count() }} kartu</td>

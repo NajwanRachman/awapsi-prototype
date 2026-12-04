@@ -48,8 +48,8 @@
                     @forelse($laporanList as $l)
                         <tr>
                             <td>
-                                <div class="font-semibold text-[#172B21]">{{ $l->pertandingan->tajuk }}</div>
-                                <div class="text-xs text-[#64748B]">{{ $l->pertandingan->tanggal_pertandingan->format('d M Y') }}</div>
+                                <div class="font-semibold text-[#172B21]">{{ $l->nama_pertandingan }}</div>
+                                <div class="text-xs text-[#64748B]">{{ $l->tanggal_pertandingan_tampil }}</div>
                             </td>
                             <td class="font-mono text-xs text-[#172B21] whitespace-nowrap">{{ $l->penugasan->suratTugas->nomor_surat ?? '-' }}</td>
                             <td class="text-xs">{{ $l->wasit->user->name }}</td>

@@ -12,11 +12,12 @@ class LaporanWasit extends Model
 
     protected $fillable = [
         'penugasan_id',
-        'pertandingan_id',
         'wasit_id',
         'asisten_wasit_1',
         'asisten_wasit_2',
         'wasit_pengganti',
+        'nama_tim_a',
+        'nama_tim_b',
         'reviewed_by',
         'skor_babak_pertama_a',
         'skor_babak_pertama_b',
@@ -53,11 +54,6 @@ class LaporanWasit extends Model
         return $this->belongsTo(Penugasan::class);
     }
 
-    public function pertandingan(): BelongsTo
-    {
-        return $this->belongsTo(Pertandingan::class);
-    }
-
     public function wasit(): BelongsTo
     {
         return $this->belongsTo(Wasit::class);
@@ -91,5 +87,42 @@ class LaporanWasit extends Model
     public function bisaDitinjauManager(): bool
     {
         return $this->status_laporan === 'Terkirim';
+    }
+
+    public function getNamaPertandinganAttribute(): string
+    {
+        return $this->penugasan?->suratTugas?->nama_pertandingan
+            ?? $this->penugasan?->nama_kegiatan
+            ?? '-';
+    }
+
+    public function getKompetisiTampilAttribute(): string
+    {
+        return $this->penugasan?->suratTugas?->nama_pertandingan ?? '-';
+    }
+
+    public function getTanggalPertandinganTampilAttribute(): string
+    {
+        return $this->penugasan?->tanggal_kegiatan ?? '-';
+    }
+
+    public function getLokasiPertandinganTampilAttribute(): string
+    {
+        return $this->penugasan?->lokasi_kegiatan ?? '-';
+    }
+
+    public function getNamaTimATampilAttribute(): string
+    {
+        return $this->nama_tim_a ?: 'Tim Tuan Rumah';
+    }
+
+    public function getNamaTimBTampilAttribute(): string
+    {
+        return $this->nama_tim_b ?: 'Tim Tamu';
+    }
+
+    public function getNomorReferensiAttribute(): string
+    {
+        return $this->penugasan?->suratTugas?->nomor_surat ?? ('MS-' . $this->id);
     }
 }

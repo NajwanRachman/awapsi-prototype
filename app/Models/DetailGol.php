@@ -11,7 +11,7 @@ class DetailGol extends Model
 
     protected $fillable = [
         'laporan_wasit_id',
-        'tim_id',
+        'nama_tim',
         'nama_pencetak_gol',
         'menit',
         'detik',
@@ -23,8 +23,8 @@ class DetailGol extends Model
         return $this->belongsTo(LaporanWasit::class);
     }
 
-    public function tim(): BelongsTo
+    public function getNamaTimTampilAttribute(): string
     {
-        return $this->belongsTo(Tim::class);
+        return $this->nama_tim ?: '-';
     }
 }

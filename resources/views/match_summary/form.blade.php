@@ -12,16 +12,20 @@
 
 @section('content')
 @php
-    $ptg = $penugasan->pertandingan;
+    $st = $penugasan->suratTugas;
+    $timALabel = $namaTimA ?? 'Tim Tuan Rumah';
+    $timBLabel = $namaTimB ?? 'Tim Tamu';
+
     $timOptions = [
-        ['id' => $ptg->tim_a_id, 'nama' => $ptg->timA->nama_tim . ' (Tuan Rumah)'],
-        ['id' => $ptg->tim_b_id, 'nama' => $ptg->timB->nama_tim . ' (Tamu)'],
+        ['value' => $timALabel, 'nama' => $timALabel . ' (Tuan Rumah)'],
+        ['value' => $timBLabel, 'nama' => $timBLabel . ' (Tamu)'],
     ];
+    $timFieldName = 'nama_tim';
 
     $existingKartu = old('kartu', $laporan?->kartuPertandingan->map(fn($k) => [
         'nama_pemain' => $k->nama_pemain,
         'nomor_punggung' => $k->nomor_punggung,
-        'tim_id' => $k->tim_id,
+        'nama_tim' => $k->nama_tim,
         'jenis_kartu' => $k->jenis_kartu,
         'menit' => $k->menit,
         'alasan' => $k->alasan,
@@ -39,25 +43,25 @@
         </div>
     @endif
 
-    {{-- A. Informasi Pertandingan (Otomatis dari Penugasan) --}}
+    {{-- A. Informasi Pertandingan (Otomatis dari Surat Penugasan) --}}
     <div class="aw-panel p-5 ">
         <div class="text-[11px] font-bold uppercase tracking-wider text-[#172B21] mb-2">A. Informasi Pertandingan</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
-                <span class="text-[#64748B] block">Kompetisi</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->kompetisi->nama_kompetisi }}</span>
+                <span class="text-[#64748B] block">Nomor Surat Tugas</span>
+                <span class="font-bold text-[#172B21] font-mono">{{ $st?->nomor_surat ?? '-' }}</span>
             </div>
             <div>
-                <span class="text-[#64748B] block">Tanggal &amp; Kick-off</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->tanggal_pertandingan->format('d M Y') }} ({{ substr($ptg->jam_kick_off, 0, 5) }})</span>
+                <span class="text-[#64748B] block">Tanggal Pelaksanaan</span>
+                <span class="font-bold text-[#172B21]">{{ $penugasan->tanggal_kegiatan }}</span>
             </div>
             <div>
                 <span class="text-[#64748B] block">Lokasi / Stadion</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->stadion->nama_stadion }}</span>
+                <span class="font-bold text-[#172B21]">{{ $penugasan->lokasi_kegiatan }}</span>
             </div>
             <div>
-                <span class="text-[#64748B] block">Tim Tuan Rumah vs Tamu</span>
-                <span class="font-bold text-[#172B21]">{{ $ptg->timA->nama_tim }} vs {{ $ptg->timB->nama_tim }}</span>
+                <span class="text-[#64748B] block">Pertandingan / Kegiatan</span>
+                <span class="font-bold text-[#172B21]">{{ $penugasan->nama_kegiatan }}</span>
             </div>
         </div>
     </div>
@@ -99,29 +103,40 @@
             <h3 class="text-sm font-bold text-[#172B21] mb-1">B. Hasil Pertandingan</h3>
             <p class="text-xs text-[#64748B] mb-4">Skor akhir tim tuan rumah dan tim tamu wajib diisi. Informasi pencetak gol bersifat opsional.</p>
 
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs mb-4">
+                <div>
+                    <label class="block font-semibold text-[#172B21] mb-1">Nama Tim Tuan Rumah</label>
+                    <input type="text" name="nama_tim_a" value="{{ old('nama_tim_a', $timALabel) }}" class="aw-input" placeholder="Nama Tim Tuan Rumah">
+                </div>
+                <div>
+                    <label class="block font-semibold text-[#172B21] mb-1">Nama Tim Tamu</label>
+                    <input type="text" name="nama_tim_b" value="{{ old('nama_tim_b', $timBLabel) }}" class="aw-input" placeholder="Nama Tim Tamu">
+                </div>
+            </div>
+
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $ptg->timA->nama_tim }} *</label>
+                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $timALabel }} *</label>
                     <input type="number" min="0" name="skor_akhir_a" value="{{ old('skor_akhir_a', $laporan->skor_akhir_a ?? 0) }}" required class="aw-input font-bold text-base">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $ptg->timB->nama_tim }} *</label>
+                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $timBLabel }} *</label>
                     <input type="number" min="0" name="skor_akhir_b" value="{{ old('skor_akhir_b', $laporan->skor_akhir_b ?? 0) }}" required class="aw-input font-bold text-base">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 ({{ $ptg->timA->singkatan ?? 'Tim A' }})</label>
+                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 (Tim A)</label>
                     <input type="number" min="0" name="skor_babak_pertama_a" value="{{ old('skor_babak_pertama_a', $laporan->skor_babak_pertama_a ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 ({{ $ptg->timB->singkatan ?? 'Tim B' }})</label>
+                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 (Tim B)</label>
                     <input type="number" min="0" name="skor_babak_pertama_b" value="{{ old('skor_babak_pertama_b', $laporan->skor_babak_pertama_b ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 ({{ $ptg->timA->singkatan ?? 'Tim A' }})</label>
+                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 (Tim A)</label>
                     <input type="number" min="0" name="skor_babak_kedua_a" value="{{ old('skor_babak_kedua_a', $laporan->skor_babak_kedua_a ?? 0) }}" class="aw-input">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 ({{ $ptg->timB->singkatan ?? 'Tim B' }})</label>
+                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 (Tim B)</label>
                     <input type="number" min="0" name="skor_babak_kedua_b" value="{{ old('skor_babak_kedua_b', $laporan->skor_babak_kedua_b ?? 0) }}" class="aw-input">
                 </div>
                 <div>
@@ -165,9 +180,9 @@
                                 <input type="text" name="kartu[{{ $idx }}][nomor_punggung]" value="{{ $k['nomor_punggung'] ?? '' }}" placeholder="No. Punggung" class="aw-input text-xs py-1.5">
                             </div>
                             <div class="sm:col-span-3">
-                                <select name="kartu[{{ $idx }}][tim_id]" required class="aw-input text-xs py-1.5">
+                                <select name="kartu[{{ $idx }}][{{ $timFieldName }}]" required class="aw-input text-xs py-1.5">
                                     @foreach($timOptions as $t)
-                                        <option value="{{ $t['id'] }}" @selected(($k['tim_id'] ?? '') == $t['id'])>{{ $t['nama'] }}</option>
+                                        <option value="{{ $t['value'] }}" @selected(($k[$timFieldName] ?? '') == $t['value'])>{{ $t['nama'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -208,9 +223,9 @@
                                 <input type="text" name="kartu[{{ $idx }}][nomor_punggung]" value="{{ $k['nomor_punggung'] ?? '' }}" placeholder="No. Punggung" class="aw-input text-xs py-1.5">
                             </div>
                             <div class="sm:col-span-3">
-                                <select name="kartu[{{ $idx }}][tim_id]" required class="aw-input text-xs py-1.5">
+                                <select name="kartu[{{ $idx }}][{{ $timFieldName }}]" required class="aw-input text-xs py-1.5">
                                     @foreach($timOptions as $t)
-                                        <option value="{{ $t['id'] }}" @selected(($k['tim_id'] ?? '') == $t['id'])>{{ $t['nama'] }}</option>
+                                        <option value="{{ $t['value'] }}" @selected(($k[$timFieldName] ?? '') == $t['value'])>{{ $t['nama'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -242,9 +257,9 @@
                 @foreach(old('gol', $laporan?->detailGol->toArray() ?? []) as $i => $g)
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-[#F8FAF8] rounded-lg border border-[#E2E8F0] items-center text-xs">
                         <div class="sm:col-span-4">
-                            <select name="gol[{{ $i }}][tim_id]" required class="aw-input text-xs py-1.5">
+                            <select name="gol[{{ $i }}][{{ $timFieldName }}]" required class="aw-input text-xs py-1.5">
                                 @foreach($timOptions as $t)
-                                    <option value="{{ $t['id'] }}" @selected(($g['tim_id'] ?? '') == $t['id'])>{{ $t['nama'] }}</option>
+                                    <option value="{{ $t['value'] }}" @selected(($g[$timFieldName] ?? '') == $t['value'])>{{ $t['nama'] }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -274,11 +289,11 @@
             <h3 class="text-sm font-bold text-[#172B21] mb-3">D. Catatan Pertandingan</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Pemain {{ $ptg->timA->nama_tim }}</label>
+                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Pemain {{ $timALabel }}</label>
                     <textarea name="sikap_pemain_a" rows="2" class="aw-input text-xs">{{ old('sikap_pemain_a', $laporan->sikap_pemain_a ?? '') }}</textarea>
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Pemain {{ $ptg->timB->nama_tim }}</label>
+                    <label class="block font-semibold text-[#172B21] mb-1">Sikap Pemain {{ $timBLabel }}</label>
                     <textarea name="sikap_pemain_b" rows="2" class="aw-input text-xs">{{ old('sikap_pemain_b', $laporan->sikap_pemain_b ?? '') }}</textarea>
                 </div>
                 <div>
@@ -337,9 +352,9 @@
             <input type="text" name="kartu[__IDX__][nomor_punggung]" placeholder="No. Punggung" class="aw-input text-xs py-1.5">
         </div>
         <div class="sm:col-span-3">
-            <select name="kartu[__IDX__][tim_id]" required class="aw-input text-xs py-1.5">
+            <select name="kartu[__IDX__][{{ $timFieldName }}]" required class="aw-input text-xs py-1.5">
                 @foreach($timOptions as $t)
-                    <option value="{{ $t['id'] }}">{{ $t['nama'] }}</option>
+                    <option value="{{ $t['value'] }}">{{ $t['nama'] }}</option>
                 @endforeach
             </select>
         </div>
@@ -365,9 +380,9 @@
             <input type="text" name="kartu[__IDX__][nomor_punggung]" placeholder="No. Punggung" class="aw-input text-xs py-1.5">
         </div>
         <div class="sm:col-span-3">
-            <select name="kartu[__IDX__][tim_id]" required class="aw-input text-xs py-1.5">
+            <select name="kartu[__IDX__][{{ $timFieldName }}]" required class="aw-input text-xs py-1.5">
                 @foreach($timOptions as $t)
-                    <option value="{{ $t['id'] }}">{{ $t['nama'] }}</option>
+                    <option value="{{ $t['value'] }}">{{ $t['nama'] }}</option>
                 @endforeach
             </select>
         </div>
@@ -386,9 +401,9 @@
 <template id="gol-template">
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-[#F8FAF8] rounded-lg border border-[#E2E8F0] items-center text-xs">
         <div class="sm:col-span-4">
-            <select name="gol[__IDX__][tim_id]" required class="aw-input text-xs py-1.5">
+            <select name="gol[__IDX__][{{ $timFieldName }}]" required class="aw-input text-xs py-1.5">
                 @foreach($timOptions as $t)
-                    <option value="{{ $t['id'] }}">{{ $t['nama'] }}</option>
+                    <option value="{{ $t['value'] }}">{{ $t['nama'] }}</option>
                 @endforeach
             </select>
         </div>

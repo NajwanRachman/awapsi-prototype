@@ -172,7 +172,7 @@
                         <div class="px-4 py-2.5 flex items-center justify-between gap-2">
                             <div class="min-w-0">
                                 <a href="{{ route('laporan-khusus.show', $lk) }}" class="font-semibold text-[#172B21] hover:text-[#166534] truncate block">{{ $lk->jenis_kejadian }}</a>
-                                <span class="text-[#64748B] truncate block">{{ $lk->pertandingan?->tajuk }}</span>
+                                <span class="text-[#64748B] truncate block">{{ $lk->nama_pertandingan }}</span>
                             </div>
                             <x-status-badge :status="$lk->status_laporan" />
                         </div>
@@ -236,7 +236,7 @@
                     @forelse($matchSummaryMasuk as $ms)
                         <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAF8]">
                             <div class="min-w-0">
-                                <div class="font-semibold text-[#172B21] truncate">{{ $ms->pertandingan?->tajuk }}</div>
+                                <div class="font-semibold text-[#172B21] truncate">{{ $ms->nama_pertandingan }}</div>
                                 <div class="text-[#64748B] mt-0.5">Skor {{ $ms->skor_akhir_a }} - {{ $ms->skor_akhir_b }} &middot; {{ $ms->wasit?->user?->name }}</div>
                             </div>
                             <a href="{{ route('match-summary.show', $ms) }}" class="btn-primary py-1 px-2.5 text-xs shrink-0">Tinjau</a>
@@ -256,21 +256,26 @@
                 <table class="aw-table">
                     <thead>
                         <tr>
-                            <th>Nomor</th>
+                            <th>Nomor Surat</th>
                             <th>Pertandingan</th>
-                            <th>Kompetisi</th>
-                            <th>Tanggal &amp; Kick-off</th>
-                            <th>Stadion</th>
+                            <th>Tanggal</th>
+                            <th>Stadion / Tempat</th>
+                            <th class="text-center">Perangkat</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($pertandinganMendatang as $ptg)
+                        @forelse($pertandinganMendatang as $st)
                             <tr>
-                                <td class="font-mono font-semibold text-[#172B21]">{{ $ptg->nomor_pertandingan }}</td>
-                                <td class="font-semibold text-[#172B21]">{{ $ptg->tajuk }}</td>
-                                <td class="text-[#64748B]">{{ $ptg->kompetisi->nama_kompetisi }}</td>
-                                <td class="whitespace-nowrap">{{ $ptg->tanggal_pertandingan->format('d M Y') }} &middot; {{ substr($ptg->jam_kick_off, 0, 5) }}</td>
-                                <td class="text-[#64748B]">{{ $ptg->stadion->nama_stadion }}</td>
+                                <td class="font-mono font-semibold text-[#172B21]">{{ $st->nomor_surat }}</td>
+                                <td class="font-semibold text-[#172B21]">{{ $st->nama_pertandingan }}</td>
+                                <td class="whitespace-nowrap">
+                                    {{ $st->tanggal_mulai?->format('d M Y') ?? '-' }}
+                                    @if($st->tanggal_selesai && ! $st->tanggal_mulai?->isSameDay($st->tanggal_selesai))
+                                        – {{ $st->tanggal_selesai->format('d M Y') }}
+                                    @endif
+                                </td>
+                                <td class="text-[#64748B]">{{ $st->tempat_penugasan }}</td>
+                                <td class="text-center font-mono">{{ $st->penugasan_count }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="text-center text-xs text-[#64748B] py-6">Tidak ada jadwal pertandingan mendatang.</td></tr>

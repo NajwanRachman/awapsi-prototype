@@ -37,7 +37,7 @@
                         <tr class="hover:bg-[#F8FAF8]">
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $lk->tanggal_laporan->format('d M Y') }}</td>
                             <td class="px-4 py-3 font-semibold text-[#172B21]">{{ $lk->jenis_kejadian }}</td>
-                            <td class="px-4 py-3 text-xs text-slate-700">{{ $lk->pertandingan->tajuk }}</td>
+                            <td class="px-4 py-3 text-xs text-slate-700">{{ $lk->nama_pertandingan }}</td>
                             <td class="px-4 py-3 text-xs text-slate-600">{{ $lk->pelapor->name }}</td>
                             <td class="px-4 py-3"><x-status-badge :status="$lk->status_laporan" /></td>
                             <td class="px-4 py-3 text-right">

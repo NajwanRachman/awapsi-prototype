@@ -71,19 +71,16 @@ class ReportController extends Controller
 
     private function queryPenugasan(Request $request)
     {
-        $query = Penugasan::with(['suratTugas', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'wasit.user', 'laporanWasit']);
+        $query = Penugasan::with(['suratTugas', 'wasit.user', 'laporanWasit']);
 
         if ($wasitId = $request->integer('wasit_id')) {
             $query->where('wasit_id', $wasitId);
         }
         if ($tanggal = $request->string('tanggal')->trim()->value()) {
-            $query->whereHas('pertandingan', fn ($q) => $q->whereDate('tanggal_pertandingan', $tanggal));
+            $query->whereHas('suratTugas', fn ($q) => $q->whereDate('tanggal_mulai', '<=', $tanggal)->whereDate('tanggal_selesai', '>=', $tanggal));
         }
         if ($tajuk = $request->string('tajuk')->trim()->value()) {
-            $query->whereHas('pertandingan', function ($q) use ($tajuk) {
-                $q->whereHas('timA', fn ($tq) => $tq->where('nama_tim', 'like', "%{$tajuk}%"))
-                  ->orWhereHas('timB', fn ($tq) => $tq->where('nama_tim', 'like', "%{$tajuk}%"));
-            });
+            $query->whereHas('suratTugas', fn ($q) => $q->where('nama_pertandingan', 'like', "%{$tajuk}%"));
         }
 
         return $query->latest();
@@ -92,7 +89,7 @@ class ReportController extends Controller
     private function queryMatchSummary(Request $request)
     {
         $user = $request->user();
-        $query = LaporanWasit::with(['pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion', 'wasit.user', 'detailGol.tim', 'kartuPertandingan.tim']);
+        $query = LaporanWasit::with(['penugasan.suratTugas', 'wasit.user', 'detailGol', 'kartuPertandingan']);
 
         if ($user->isWasit()) {
             $query->where('wasit_id', $user->wasit?->id ?? 0);
@@ -101,7 +98,7 @@ class ReportController extends Controller
         }
 
         if ($tanggal = $request->string('tanggal')->trim()->value()) {
-            $query->whereHas('pertandingan', fn ($q) => $q->whereDate('tanggal_pertandingan', $tanggal));
+            $query->whereHas('penugasan.suratTugas', fn ($sq) => $sq->whereDate('tanggal_mulai', '<=', $tanggal)->whereDate('tanggal_selesai', '>=', $tanggal));
         }
 
         return $query->latest();
@@ -110,7 +107,7 @@ class ReportController extends Controller
     private function queryLaporanKhusus(Request $request)
     {
         $user = $request->user();
-        $query = LaporanKhusus::with(['pelapor', 'pertandingan.timA', 'pertandingan.timB', 'pertandingan.stadion']);
+        $query = LaporanKhusus::with(['pelapor', 'suratTugas']);
 
         if ($user->isWasit()) {
             $query->where('user_id', $user->id);

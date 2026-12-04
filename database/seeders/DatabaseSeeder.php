@@ -12,12 +12,8 @@ class DatabaseSeeder extends Seeder
             // Master Data Seeders
             UserSeeder::class,
             WasitSeeder::class,
-            KompetisiSeeder::class,
-            StadionSeeder::class,
-            TimSeeder::class,
-            PertandinganSeeder::class,
 
-            // Transaction Seeders
+            // Transaction Seeders (Berbasis Surat Penugasan Manual)
             SuratTugasSeeder::class,
             MatchSummarySeeder::class,
             LaporanKhususSeeder::class,

@@ -20,7 +20,12 @@
                     <x-status-badge :status="$laporan->status_laporan" />
                 </div>
                 <p class="text-xs text-[#64748B] mt-1">
-                    Pertandingan: {{ $laporan->pertandingan->tajuk }} &middot; Pelapor: {{ $laporan->pelapor->name }} &middot; {{ $laporan->tanggal_laporan->format('d M Y') }}
+                    Pertandingan: {{ $laporan->nama_pertandingan }}
+                    @if($laporan->suratTugas?->nomor_surat)
+                        ({{ $laporan->suratTugas->nomor_surat }})
+                    @endif
+                    &middot; {{ $laporan->lokasi_pertandingan_tampil }}
+                    &middot; Pelapor: {{ $laporan->pelapor->name }} &middot; {{ $laporan->tanggal_laporan->format('d M Y') }}
                 </p>
             </div>
         </div>

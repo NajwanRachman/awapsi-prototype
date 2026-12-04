@@ -33,7 +33,7 @@
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $lk->tanggal_laporan->format('d/m/Y') }}</td>
-                    <td>{{ $lk->pertandingan->tajuk }}</td>
+                    <td>{{ $lk->nama_pertandingan }}</td>
                     <td>{{ $lk->pelapor->name }}</td>
                     <td>{{ $lk->jenis_kejadian }}</td>
                     <td>{{ $lk->kronologi }}</td>

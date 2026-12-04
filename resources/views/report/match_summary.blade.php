@@ -41,13 +41,13 @@
                     @forelse($laporanList as $l)
                         <tr>
                             <td class="px-4 py-3">
-                                <div class="font-semibold text-[#172B21]">{{ $l->pertandingan->tajuk }}</div>
-                                <div class="text-xs text-[#64748B]">{{ $l->pertandingan->tanggal_pertandingan->format('d M Y') }} &middot; {{ $l->wasit->user->name }}</div>
+                                <div class="font-semibold text-[#172B21]">{{ $l->nama_pertandingan }}</div>
+                                <div class="text-xs text-[#64748B]">{{ $l->tanggal_pertandingan_tampil }} &middot; {{ $l->wasit->user->name }}</div>
                             </td>
                             <td class="px-4 py-3 font-bold text-[#172B21]">{{ $l->skor_akhir_a }} - {{ $l->skor_akhir_b }}</td>
                             <td class="px-4 py-3 text-xs text-slate-700">
                                 @forelse($l->kartuPertandingan as $k)
-                                    <div>{{ $k->jenis_kartu }} ({{ $k->menit }}') {{ $k->nama_pemain }} &mdash; {{ $k->tim->singkatan ?? $k->tim->nama_tim }}</div>
+                                    <div>{{ $k->jenis_kartu }} ({{ $k->menit }}') {{ $k->nama_pemain }} &mdash; {{ $k->nama_tim_tampil }}</div>
                                 @empty
                                     <span class="text-slate-400">Tidak ada kartu</span>
                                 @endforelse

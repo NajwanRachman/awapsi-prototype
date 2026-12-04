@@ -16,7 +16,7 @@ class VerifikasiSuratController extends Controller
 
     public function index(): View
     {
-        $suratMenunggu = SuratTugas::with(['pembuat', 'penugasan.pertandingan.timA', 'penugasan.pertandingan.timB'])
+        $suratMenunggu = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
             ->where('status_surat', 'Diajukan')
             ->latest()
             ->paginate(10);
@@ -38,10 +38,6 @@ class VerifikasiSuratController extends Controller
             'pembuat',
             'verifikasi.verifikator',
             'penugasan.wasit.user',
-            'penugasan.pertandingan.timA',
-            'penugasan.pertandingan.timB',
-            'penugasan.pertandingan.stadion',
-            'penugasan.pertandingan.kompetisi',
         ]);
 
         return view('verifikasi.show', compact('suratTugas'));

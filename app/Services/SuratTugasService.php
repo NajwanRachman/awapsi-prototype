@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Penugasan;
-use App\Models\Pertandingan;
 use App\Models\SuratTugas;
 use App\Models\User;
 use App\Models\VerifikasiSurat;
@@ -113,7 +112,7 @@ class SuratTugasService
     /**
      * Validasi aturan bisnis penugasan wasit (BR-12, BR-13, dan ketersediaan rentang tanggal surat Terbit).
      *
-     * @param  array<int, array{pertandingan_id?:int|null, wasit_id:int, peran_wasit:string}>  $items
+     * @param  array<int, array{wasit_id:int, peran_wasit:string}>  $items
      */
     public function validatePenugasan(
         array $items,
@@ -127,20 +126,12 @@ class SuratTugasService
             ]);
         }
 
-        $pertandinganIds = collect($items)->pluck('pertandingan_id')->filter()->unique()->all();
         $wasitIds = collect($items)->pluck('wasit_id')->unique()->all();
-
-        $pertandinganMap = ! empty($pertandinganIds)
-            ? Pertandingan::whereIn('id', $pertandinganIds)->get()->keyBy('id')
-            : collect();
         $wasitMap = Wasit::with('user')->whereIn('id', $wasitIds)->get()->keyBy('id');
 
         $seenSuratWasit = [];
-        $seenMatchPeran = [];
 
         foreach ($items as $index => $item) {
-            $pertandinganId = $item['pertandingan_id'] ?? null;
-            $pertandingan = $pertandinganId ? $pertandinganMap->get($pertandinganId) : null;
             $wasit = $wasitMap->get($item['wasit_id']);
 
             if (! $wasit) {
@@ -149,23 +140,12 @@ class SuratTugasService
                 ]);
             }
 
-            $swKey = ($pertandinganId ?? 'surat') . '-' . $wasit->id;
-            if (isset($seenSuratWasit[$swKey])) {
+            if (isset($seenSuratWasit[$wasit->id])) {
                 throw ValidationException::withMessages([
                     "penugasan.{$index}" => "Wasit {$wasit->user->name} tidak boleh dipilih dua kali dalam penugasan yang sama.",
                 ]);
             }
-            $seenSuratWasit[$swKey] = true;
-
-            if ($pertandingan) {
-                $mpKey = "{$pertandingan->id}-{$item['peran_wasit']}";
-                if (isset($seenMatchPeran[$mpKey])) {
-                    throw ValidationException::withMessages([
-                        "penugasan.{$index}" => "Peran {$item['peran_wasit']} pada pertandingan {$pertandingan->nomor_pertandingan} sudah dipilih.",
-                    ]);
-                }
-                $seenMatchPeran[$mpKey] = true;
-            }
+            $seenSuratWasit[$wasit->id] = true;
 
             if (! $wasit->user->isAktif()) {
                 throw ValidationException::withMessages([
@@ -194,25 +174,7 @@ class SuratTugasService
 
                 if ($bentrokSurat) {
                     throw ValidationException::withMessages([
-                        "penugasan.{$index}" => "Wasit {$wasit->user->name} tidak tersedia karena sudah terikat pada surat tugas terbit {$bentrokSurat->suratTugas->nomor_surat} di rentang tanggal tersebut.",
-                    ]);
-                }
-            }
-
-            if ($pertandingan) {
-                $bentrok = Penugasan::with(['pertandingan', 'suratTugas'])
-                    ->where('wasit_id', $wasit->id)
-                    ->when($ignoreSuratId, fn ($q) => $q->where('surat_tugas_id', '!=', $ignoreSuratId))
-                    ->whereHas('pertandingan', function ($q) use ($pertandingan) {
-                        $q->whereDate('tanggal_pertandingan', $pertandingan->tanggal_pertandingan)
-                          ->where('jam_kick_off', '<', $pertandingan->estimasi_selesai)
-                          ->where('estimasi_selesai', '>', $pertandingan->jam_kick_off);
-                    })
-                    ->first();
-
-                if ($bentrok) {
-                    throw ValidationException::withMessages([
-                        "penugasan.{$index}" => "Wasit {$wasit->user->name} memiliki jadwal bentrok pada tanggal {$pertandingan->tanggal_pertandingan->format('d M Y')} dengan pertandingan {$bentrok->pertandingan->nomor_pertandingan} (BR-13).",
+                        "penugasan.{$index}" => "Wasit {$wasit->user->name} tidak tersedia karena sudah terikat pada surat tugas terbit {$bentrokSurat->suratTugas->nomor_surat} di rentang tanggal tersebut (BR-13).",
                     ]);
                 }
             }
@@ -296,10 +258,6 @@ class SuratTugasService
             $surat->load([
                 'pembuat',
                 'penugasan.wasit.user',
-                'penugasan.pertandingan.timA',
-                'penugasan.pertandingan.timB',
-                'penugasan.pertandingan.stadion',
-                'penugasan.pertandingan.kompetisi',
             ]);
 
             $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');

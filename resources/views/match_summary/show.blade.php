@@ -7,7 +7,7 @@
     <span>/</span>
     <a href="{{ route('match-summary.index') }}" class="hover:text-[#166534]">Match Summary</a>
     <span>/</span>
-    <span class="text-[#172B21] font-medium">{{ $laporan->pertandingan->nomor_pertandingan }}</span>
+    <span class="text-[#172B21] font-medium">{{ $laporan->nomor_referensi }}</span>
 @endsection
 
 @section('content')
@@ -22,13 +22,13 @@
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
             <div>
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <h2 class="text-base font-bold text-[#172B21]">{{ $laporan->pertandingan->tajuk }}</h2>
+                    <h2 class="text-base font-bold text-[#172B21]">{{ $laporan->nama_pertandingan }}</h2>
                     <x-status-badge :status="$laporan->status_laporan" />
                 </div>
                 <p class="text-xs text-[#64748B] mt-1">
-                    {{ $laporan->pertandingan->kompetisi->nama_kompetisi }} &middot;
-                    {{ $laporan->pertandingan->tanggal_pertandingan->format('d M Y') }} &middot;
-                    {{ $laporan->pertandingan->stadion->nama_stadion }}
+                    {{ $laporan->kompetisi_tampil }} &middot;
+                    {{ $laporan->tanggal_pertandingan_tampil }} &middot;
+                    {{ $laporan->lokasi_pertandingan_tampil }}
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -112,7 +112,7 @@
                         <tr>
                             <td class="font-mono">{{ $k->menit }}'</td>
                             <td class="font-semibold text-[#172B21]">{{ $k->nama_pemain }} @if($k->nomor_punggung)(#{{ $k->nomor_punggung }})@endif</td>
-                            <td class="text-xs">{{ $k->tim->singkatan ?? $k->tim->nama_tim }}</td>
+                            <td class="text-xs">{{ $k->nama_tim_tampil }}</td>
                             <td class="text-xs text-[#64748B]">{{ $k->alasan ?? '-' }}</td>
                         </tr>
                     @empty
@@ -136,7 +136,7 @@
                         <tr>
                             <td class="font-mono">{{ $k->menit }}'</td>
                             <td class="font-semibold text-[#172B21]">{{ $k->nama_pemain }} @if($k->nomor_punggung)(#{{ $k->nomor_punggung }})@endif</td>
-                            <td class="text-xs">{{ $k->tim->singkatan ?? $k->tim->nama_tim }}</td>
+                            <td class="text-xs">{{ $k->nama_tim_tampil }}</td>
                             <td class="text-xs text-[#64748B]">{{ $k->alasan ?? '-' }}</td>
                         </tr>
                     @empty
@@ -151,8 +151,8 @@
     <div class="aw-panel p-5 space-y-4">
         <h3 class="text-sm font-bold text-[#172B21]">Catatan &amp; Dokumentasi Pertandingan</h3>
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div><dt class="text-[#64748B]">Sikap Pemain {{ $laporan->pertandingan->timA->nama_tim }}</dt><dd class="font-medium text-[#172B21] mt-0.5">{{ $laporan->sikap_pemain_a ?? '-' }}</dd></div>
-            <div><dt class="text-[#64748B]">Sikap Pemain {{ $laporan->pertandingan->timB->nama_tim }}</dt><dd class="font-medium text-[#172B21] mt-0.5">{{ $laporan->sikap_pemain_b ?? '-' }}</dd></div>
+            <div><dt class="text-[#64748B]">Sikap Pemain {{ $laporan->nama_tim_a_tampil }}</dt><dd class="font-medium text-[#172B21] mt-0.5">{{ $laporan->sikap_pemain_a ?? '-' }}</dd></div>
+            <div><dt class="text-[#64748B]">Sikap Pemain {{ $laporan->nama_tim_b_tampil }}</dt><dd class="font-medium text-[#172B21] mt-0.5">{{ $laporan->sikap_pemain_b ?? '-' }}</dd></div>
             <div><dt class="text-[#64748B]">Sikap Penonton</dt><dd class="font-medium text-[#172B21] mt-0.5">{{ $laporan->sikap_penonton ?? '-' }}</dd></div>
             <div><dt class="text-[#64748B]">Kejadian Penting</dt><dd class="font-medium text-[#172B21] mt-0.5">{{ $laporan->kejadian ?? '-' }}</dd></div>
         </dl>
@@ -163,7 +163,7 @@
                 <div class="flex flex-wrap gap-2 text-xs">
                     @foreach($laporan->detailGol as $g)
                         <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-[#F8FAF8] text-[#172B21]">
-                            {{ $g->menit }}' {{ $g->tim->singkatan ?? $g->tim->nama_tim }} {{ $g->nama_pencetak_gol ? '— ' . $g->nama_pencetak_gol : '' }} ({{ $g->jenis_gol }})
+                            {{ $g->menit }}' {{ $g->nama_tim_tampil }} {{ $g->nama_pencetak_gol ? '— ' . $g->nama_pencetak_gol : '' }} ({{ $g->jenis_gol }})
                         </span>
                     @endforeach
                 </div>
