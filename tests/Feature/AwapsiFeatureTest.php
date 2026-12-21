@@ -133,6 +133,18 @@ class AwapsiFeatureTest extends TestCase
         ])->assertSessionHasErrors('penugasan.0');
     }
 
+    public function test_tanggal_terbit_data_contoh_sesuai_dengan_persetujuan_ketua(): void
+    {
+        $suratTerbit = SuratTugas::where('status_surat', 'Terbit')->get();
+        $this->assertNotEmpty($suratTerbit);
+        foreach ($suratTerbit as $surat) {
+            $persetujuan = $surat->verifikasi()->where('status_verifikasi', 'Disetujui')->firstOrFail();
+            $this->assertTrue($surat->tanggal_terbit->isSameDay($persetujuan->tanggal_verifikasi));
+        }
+
+        $this->assertFalse(SuratTugas::where('status_surat', '!=', 'Terbit')->whereNotNull('tanggal_terbit')->exists());
+    }
+
     public function test_ketua_mengonfirmasi_surat_lama_dan_ketersediaan_diperiksa_ulang(): void
     {
         Storage::fake('public');

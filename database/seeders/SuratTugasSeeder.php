@@ -26,6 +26,7 @@ class SuratTugasSeeder extends Seeder
 
         // 1. Surat Terbit (Pertandingan 1)
         $tgl1 = now()->subDays(10)->toDateString();
+        $waktuTerbit = now()->subDays(12);
         $st1 = SuratTugas::updateOrCreate(
             ['nomor_surat' => '001/ST-WASIT/AWAPSI-KBD/XI/2026'],
             [
@@ -36,7 +37,7 @@ class SuratTugasSeeder extends Seeder
                 'tanggal_mulai' => $tgl1,
                 'tanggal_selesai' => $tgl1,
                 'tanggal_pembuatan' => now()->subDays(14)->toDateString(),
-                'tanggal_terbit' => now()->subDays(12)->toDateString(),
+                'tanggal_terbit' => $waktuTerbit->toDateString(),
                 'tempat_penugasan' => 'Stadion Si Jalak Harupat, Kutawaringin',
                 'tujuan_penugasan' => $service->generateTujuanUntuk('Liga Askab PSSI Kab. Bandung Pekan 1', $tgl1, $tgl1, 'Stadion Si Jalak Harupat, Kutawaringin', $itemsQuad),
                 'nama_penandatangan' => $ketua->name,
@@ -47,13 +48,14 @@ class SuratTugasSeeder extends Seeder
         );
         VerifikasiSurat::updateOrCreate(
             ['surat_tugas_id' => $st1->id, 'status_verifikasi' => 'Disetujui'],
-            ['verified_by' => $ketua->id, 'catatan' => 'Susunan perangkat pertandingan sesuai jenjang C1/C2.', 'tanggal_verifikasi' => now()->subDays(13)]
+            ['verified_by' => $ketua->id, 'catatan' => 'Susunan perangkat pertandingan sesuai jenjang C1/C2.', 'tanggal_verifikasi' => $waktuTerbit]
         );
         $this->assignWasit($st1->id, [$wasitList[0], $wasitList[1], $wasitList[2], $wasitList[3]]);
 
         // 2. Surat Terbit (Pertandingan 2 & 3)
         $tgl2Mulai = now()->subDays(7)->toDateString();
         $tgl2Selesai = now()->subDays(4)->toDateString();
+        $waktuTerbit = now()->subDays(8);
         $st2 = SuratTugas::updateOrCreate(
             ['nomor_surat' => '002/ST-WASIT/AWAPSI-KBD/XI/2026'],
             [
@@ -64,7 +66,7 @@ class SuratTugasSeeder extends Seeder
                 'tanggal_mulai' => $tgl2Mulai,
                 'tanggal_selesai' => $tgl2Selesai,
                 'tanggal_pembuatan' => now()->subDays(10)->toDateString(),
-                'tanggal_terbit' => now()->subDays(8)->toDateString(),
+                'tanggal_terbit' => $waktuTerbit->toDateString(),
                 'tempat_penugasan' => 'Stadion Sabilulungan & Lapangan Gelora Majalaya',
                 'tujuan_penugasan' => $service->generateTujuanUntuk('Liga Askab PSSI Kab. Bandung Pekan 2', $tgl2Mulai, $tgl2Selesai, 'Stadion Sabilulungan & Lapangan Gelora Majalaya', $itemsQuad),
                 'nama_penandatangan' => $ketua->name,
@@ -75,12 +77,13 @@ class SuratTugasSeeder extends Seeder
         );
         VerifikasiSurat::updateOrCreate(
             ['surat_tugas_id' => $st2->id, 'status_verifikasi' => 'Disetujui'],
-            ['verified_by' => $ketua->id, 'catatan' => 'Disetujui.', 'tanggal_verifikasi' => now()->subDays(9)]
+            ['verified_by' => $ketua->id, 'catatan' => 'Disetujui.', 'tanggal_verifikasi' => $waktuTerbit]
         );
         $this->assignWasit($st2->id, [$wasitList[1], $wasitList[0], $wasitList[4], $wasitList[5]]);
 
         // 3. Surat Terbit (Pertandingan 4)
         $tgl3 = now()->subDays(2)->toDateString();
+        $waktuTerbit = now()->subDays(3);
         $st3 = SuratTugas::updateOrCreate(
             ['nomor_surat' => '003/ST-WASIT/AWAPSI-KBD/XI/2026'],
             [
@@ -91,7 +94,7 @@ class SuratTugasSeeder extends Seeder
                 'tanggal_mulai' => $tgl3,
                 'tanggal_selesai' => $tgl3,
                 'tanggal_pembuatan' => now()->subDays(5)->toDateString(),
-                'tanggal_terbit' => now()->subDays(3)->toDateString(),
+                'tanggal_terbit' => $waktuTerbit->toDateString(),
                 'tempat_penugasan' => 'Lapangan Trikora Baleendah',
                 'tujuan_penugasan' => $service->generateTujuanUntuk('Piala Bupati Bandung U-21', $tgl3, $tgl3, 'Lapangan Trikora Baleendah', $itemsQuad),
                 'nama_penandatangan' => $ketua->name,
@@ -102,12 +105,13 @@ class SuratTugasSeeder extends Seeder
         );
         VerifikasiSurat::updateOrCreate(
             ['surat_tugas_id' => $st3->id, 'status_verifikasi' => 'Disetujui'],
-            ['verified_by' => $ketua->id, 'catatan' => 'Lengkap dan disetujui.', 'tanggal_verifikasi' => now()->subDays(4)]
+            ['verified_by' => $ketua->id, 'catatan' => 'Lengkap dan disetujui.', 'tanggal_verifikasi' => $waktuTerbit]
         );
         $this->assignWasit($st3->id, [$wasitList[0], $wasitList[4], $wasitList[5], $wasitList[6]]);
 
         // 3b. Surat Terbit Input Manual Murni ("Persib Bandung vs Persija Jakarta")
         $tgl3b = now()->subDay()->toDateString();
+        $waktuTerbit = now()->subDays(2);
         $stManual = SuratTugas::updateOrCreate(
             ['nomor_surat' => '004/ST-WASIT/AWAPSI-KBD/XI/2026'],
             [
@@ -118,7 +122,7 @@ class SuratTugasSeeder extends Seeder
                 'tanggal_mulai' => $tgl3b,
                 'tanggal_selesai' => $tgl3b,
                 'tanggal_pembuatan' => now()->subDays(4)->toDateString(),
-                'tanggal_terbit' => now()->subDays(2)->toDateString(),
+                'tanggal_terbit' => $waktuTerbit->toDateString(),
                 'tempat_penugasan' => 'Stadion Si Jalak Harupat, Kutawaringin',
                 'tujuan_penugasan' => $service->generateTujuanUntuk('Persib Bandung vs Persija Jakarta', $tgl3b, $tgl3b, 'Stadion Si Jalak Harupat, Kutawaringin', $itemsQuad),
                 'nama_penandatangan' => $ketua->name,
@@ -129,12 +133,13 @@ class SuratTugasSeeder extends Seeder
         );
         VerifikasiSurat::updateOrCreate(
             ['surat_tugas_id' => $stManual->id, 'status_verifikasi' => 'Disetujui'],
-            ['verified_by' => $ketua->id, 'catatan' => 'Disetujui untuk pertandingan persahabatan.', 'tanggal_verifikasi' => now()->subDays(3)]
+            ['verified_by' => $ketua->id, 'catatan' => 'Disetujui untuk pertandingan persahabatan.', 'tanggal_verifikasi' => $waktuTerbit]
         );
         $this->assignWasit($stManual->id, [$wasitList[2], $wasitList[3], $wasitList[6], $wasitList[7]]);
 
         // 4. Surat yang sudah terbit
         $tgl4 = now()->addDays(2)->toDateString();
+        $waktuTerbit = now();
         $st4 = SuratTugas::updateOrCreate(
             ['nama_pertandingan' => 'Liga Askab Pekan 3 - Si Jalak Harupat'],
             [
@@ -150,13 +155,13 @@ class SuratTugasSeeder extends Seeder
                 'nama_sekretaris' => 'Ahmad Djohara',
                 'status_surat' => 'Terbit',
                 'nomor_surat' => '005/ST-WASIT/AWAPSI-KBD/XI/2026',
-                'tanggal_terbit' => now()->toDateString(),
+                'tanggal_terbit' => $waktuTerbit->toDateString(),
                 'pernah_diajukan' => true,
             ]
         );
         VerifikasiSurat::updateOrCreate(
             ['surat_tugas_id' => $st4->id, 'status_verifikasi' => 'Disetujui'],
-            ['verified_by' => $ketua->id, 'catatan' => 'Sudah sesuai.', 'tanggal_verifikasi' => now()]
+            ['verified_by' => $ketua->id, 'catatan' => 'Sudah sesuai.', 'tanggal_verifikasi' => $waktuTerbit]
         );
         $this->assignWasit($st4->id, [$wasitList[0], $wasitList[2], $wasitList[4], $wasitList[6]]);
 
