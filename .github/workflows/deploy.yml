@@ -1,0 +1,50 @@
+name: Deploy Laravel to Wasmer
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-reqs
+
+      - name: Build frontend assets
+        run: |
+          npm install
+          npm run build
+
+      - name: Install Wasmer CLI
+        run: |
+          curl https://get.wasmer.io -sSfL | sh
+          echo "$HOME/.wasmer/bin" >> $GITHUB_PATH
+
+      - name: Bump package version
+        run: |
+          VERSION="0.1.${{ github.run_number }}"
+          sed -i "s/version = \"0.1.0\"/version = \"$VERSION\"/" wasmer.toml
+          sed -i "s/@0.1.0/@$VERSION/" app.yaml
+
+      - name: Publish package to Wasmer
+        run: wasmer publish --token ${{ secrets.WASMER_TOKEN }}
+
+      - name: Deploy app to Wasmer
+        run: wasmer deploy --non-interactive --token ${{ secrets.WASMER_TOKEN }}

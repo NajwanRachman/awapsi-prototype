@@ -1,0 +1,8 @@
+kind: wasmer.io/App.v0
+owner: rizkyyanuar
+name: awapsi-prototype
+package: rizkyyanuar/awapsi-prototype@0.1.0
+env:
+  APP_ENV: production
+  APP_DEBUG: "false"
+  LOG_CHANNEL: stderr
