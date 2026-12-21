@@ -4,120 +4,122 @@
     <meta charset="UTF-8">
     <title>Surat Tugas {{ $surat->nomor_surat }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #0f172a; line-height: 1.5; }
-        .kop { border-bottom: 3px solid #14532D; padding-bottom: 10px; margin-bottom: 18px; text-align: center; }
-        .kop h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: #14532D; }
-        .kop p { margin: 2px 0; font-size: 10px; color: #334155; }
-        .judul { text-align: center; margin-bottom: 16px; }
-        .judul h2 { margin: 0; font-size: 15px; text-decoration: underline; text-transform: uppercase; letter-spacing: 2px; }
-        .judul p { margin: 4px 0 0; font-size: 11px; font-weight: bold; }
-        table.struktur { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-        table.struktur td { padding: 6px 4px; vertical-align: top; }
-        table.struktur td.label { width: 155px; font-weight: bold; }
-        table.struktur td.colon { width: 14px; font-weight: bold; }
-        table.data { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 16px; }
-        table.data th, table.data td { border: 1px solid #334155; padding: 6px 8px; text-align: left; font-size: 10px; }
-        table.data th { background-color: #f1f5f9; font-weight: bold; }
-        .ttd-wrap { width: 100%; margin-top: 24px; }
-        .ttd-box { width: 45%; float: right; text-align: center; }
-        .ttd-space { height: 56px; }
-        .tembusan { clear: both; margin-top: 24px; font-size: 10px; }
-        .page-break { page-break-before: always; }
+        @page { margin: 22mm 22mm 20mm; }
+        body { margin: 0; font: 10.7pt/1.36 Helvetica, sans-serif; color: #000; }
+        .kop { display: block; width: 171.5mm; margin: -19mm 0 7mm -3mm; }
+        .judul { text-align: center; margin-bottom: 5mm; }
+        h1 { margin: 0; font-size: 17pt; font-weight: normal; line-height: 1.2; text-decoration: underline; }
+        .nomor { color: #0070c0; }
+        table { border-collapse: collapse; width: 100%; }
+        .isi td { padding: 0; vertical-align: top; }
+        .isi .label { width: 41mm; font-weight: bold; }
+        .titik { width: 6mm; }
+        .butir { width: 6mm; }
+        .uraian { text-align: justify; overflow-wrap: break-word; }
+        .bagian td { padding-top: 3mm; }
+        .pengesahan { margin: 6mm 0 0 93mm; page-break-inside: avoid; }
+        .tanggal { border-bottom: 0.7pt dashed black; padding-bottom: 1mm; margin-bottom: 5mm; width: 61mm; }
+        .ttd { width: 56mm; text-align: center; line-height: 1.15; }
+        .nama { margin-top: 13mm; font-weight: bold; text-decoration: underline; }
+        .tembusan { font-size: 8pt; margin: 3mm 0 0 3mm; page-break-inside: avoid; }
+        .tembusan ol { margin: 0; padding-left: 5mm; }
+        .lampiran { page-break-before: always; padding: 3mm 3mm 0; }
+        .kegiatan { margin: 5mm 0 3mm; text-align: center; font-weight: bold; text-transform: uppercase; }
+        .data { table-layout: fixed; font-size: 10pt; line-height: 1.2; text-align: center; }
+        .data th, .data td { border: 0.8pt solid black; padding: 2pt 3pt; overflow-wrap: break-word; }
+        .data th { background: #1f4e79; color: white; }
+        .lampiran .pengesahan { margin-top: 12mm; }
     </style>
 </head>
 <body>
-    <div class="kop">
-        <h1>ASOSIASI WASIT SEPAK BOLA KABUPATEN BANDUNG (AWAPSI)</h1>
-        <p>Sekretariat: Kompleks Stadion Si Jalak Harupat, Soreang, Kabupaten Bandung, Jawa Barat</p>
-    </div>
+    @php
+        $mulai = $surat->tanggal_mulai?->locale('id');
+        $selesai = $surat->tanggal_selesai?->locale('id');
+        $jadwal = $mulai?->translatedFormat('d F Y') ?? '-';
+        if ($mulai && $selesai && !$mulai->isSameDay($selesai)) {
+            $jadwal = $mulai->translatedFormat($mulai->isSameMonth($selesai) ? 'd' : 'd F Y')
+                . ' – ' . $selesai->translatedFormat('d F Y');
+        }
+        $bagian = [
+            'DASAR' => $surat->dasar ?: \App\Models\SuratTugas::DEFAULT_DASAR,
+            'MEMPERHATIKAN' => $surat->memperhatikan ?: \App\Models\SuratTugas::DEFAULT_MEMPERHATIKAN,
+            'MEMBERI TUGAS KEPADA' => 'Daftar Nama Terlampir',
+            'UNTUK' => $surat->tujuan_penugasan,
+        ];
+    @endphp
 
+    <img class="kop" src="data:image/png;base64,{{ base64_encode(file_get_contents(resource_path('images/kop-surat-tugas.png'))) }}" alt="PSSI Kabupaten Bandung dan AWAPSI">
     <div class="judul">
-        <h2>SURAT TUGAS</h2>
-        <p>Nomor : {{ $surat->nomor_surat ?? '-' }}</p>
+        <h1>SURAT TUGAS</h1>
+        Nomor : <span class="nomor">{{ $surat->nomor_surat ?? '-' }}</span>
     </div>
 
-    <table class="struktur">
-        <tr>
-            <td class="label">DASAR</td>
-            <td class="colon">:</td>
-            <td>{!! nl2br(e($surat->dasar ?: \App\Models\SuratTugas::DEFAULT_DASAR)) !!}</td>
-        </tr>
-        <tr>
-            <td class="label">MEMPERHATIKAN</td>
-            <td class="colon">:</td>
-            <td>{!! nl2br(e($surat->memperhatikan ?: \App\Models\SuratTugas::DEFAULT_MEMPERHATIKAN)) !!}</td>
-        </tr>
-        <tr>
-            <td class="label">MEMBERI TUGAS KEPADA</td>
-            <td class="colon">:</td>
-            <td><strong>Daftar Nama Terlampir</strong></td>
-        </tr>
-        <tr>
-            <td class="label">UNTUK</td>
-            <td class="colon">:</td>
-            <td>
-                {!! nl2br(e($surat->tujuan_penugasan)) !!}
-            </td>
-        </tr>
+    <table class="isi">
+        @foreach ($bagian as $label => $teks)
+            @foreach (preg_split('/\R+/', trim((string) $teks)) as $baris)
+                @php
+                    preg_match('/^\s*((?:\d+|[a-zA-Z])[.)])\s+/', $baris, $awalan);
+                    $isi = trim(substr($baris, strlen($awalan[0] ?? '')));
+                @endphp
+                <tr class="{{ $loop->first && !$loop->parent->first ? 'bagian' : '' }}">
+                    <td class="label">{{ $loop->first ? $label : '' }}</td>
+                    <td class="titik">{{ $loop->first ? ':' : '' }}</td>
+                    @if ($label === 'MEMBERI TUGAS KEPADA')
+                        <td colspan="2"><strong>{{ $isi }}</strong></td>
+                    @else
+                        <td class="butir">{{ $awalan[1] ?? ($label === 'DASAR' ? chr(97 + $loop->index) . '.' : '') }}</td>
+                        <td class="uraian">{{ $isi }}</td>
+                    @endif
+                </tr>
+            @endforeach
+        @endforeach
     </table>
 
-    <div class="ttd-wrap">
-        <div class="ttd-box">
-            <div>Ditetapkan di : Kab. Bandung</div>
-            <div>Pada tanggal : {{ $surat->tanggal_terbit?->format('d F Y') ?? date('d F Y') }}</div>
-            <div style="margin-top: 6px;"><strong>Kabupaten Bandung</strong></div>
-            <div><strong>Sekretaris,</strong></div>
-            <div class="ttd-space"></div>
-            <div><strong><u>{{ $surat->nama_sekretaris ?? 'Ahmad Djohara' }}</u></strong></div>
+    <div class="pengesahan">
+        <div class="tanggal">
+            Ditetapkan di : Kab. Bandung<br>
+            Pada tanggal : {{ ($surat->tanggal_terbit ?? now())->locale('id')->translatedFormat('d F Y') }}
         </div>
+        @include('pdf.surat-tugas-ttd')
     </div>
 
     <div class="tembusan">
-        <strong>Tembusan :</strong>
-        <ol style="margin: 4px 0 0 18px; padding: 0;">
+        Tembusan :
+        <ol>
             <li>Ketua AWAPSI / PSSI Kabupaten Bandung ({{ $surat->nama_penandatangan ?? 'Angga Nugraha' }});</li>
             <li>Arsip.</li>
         </ol>
     </div>
 
-    <div class="page-break"></div>
-
-    <div class="judul" style="margin-bottom: 10px;">
-        <h2 style="font-size: 13px;">LAMPIRAN DAFTAR NAMA PERANGKAT PERTANDINGAN</h2>
-        <p>{{ $surat->tanggal_mulai?->format('d') }} – {{ $surat->tanggal_selesai?->format('d F Y') }} | {{ strtoupper($surat->tempat_penugasan) }}</p>
-    </div>
-
-    <table class="data">
-        <thead>
-            <tr>
-                <th width="30">NO</th>
-                <th>NAMA</th>
-                <th>JENJANG &amp; LISENSI</th>
-                <th>PERAN</th>
-                <th>PERTANDINGAN</th>
-                <th>JADWAL &amp; VENUE</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($surat->penugasan as $idx => $p)
+    <div class="lampiran">
+        Lampiran Surat Tugas nomor : <span class="nomor">{{ $surat->nomor_surat ?? '-' }}</span>
+        <div class="kegiatan">
+            Wasit dan Asisten Wasit<br>
+            {{ $surat->nama_pertandingan ?? $surat->tujuan_penugasan }}<br>
+            {{ $jadwal }} | {{ $surat->tempat_penugasan }}
+        </div>
+        <table class="data">
+            <thead>
                 <tr>
-                    <td>{{ $idx + 1 }}</td>
-                    <td><strong>{{ strtoupper($p->wasit->user->name) }}</strong></td>
-                    <td>{{ $p->wasit->jenjang }} ({{ $p->wasit->nomor_lisensi }})</td>
-                    <td>{{ $p->peran_wasit }}</td>
-                    <td>{{ $p->nama_kegiatan }}</td>
-                    <td>{{ $p->tanggal_kegiatan }}<br>{{ $p->lokasi_kegiatan }}</td>
+                    <th style="width: 7%">NO</th>
+                    <th style="width: 31%">NAMA</th>
+                    <th style="width: 37%">JENJANG &amp; LISENSI</th>
+                    <th style="width: 25%">PERAN</th>
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
-
-    <div class="ttd-wrap">
-        <div class="ttd-box">
-            <div><strong>Kabupaten Bandung</strong></div>
-            <div><strong>Sekretaris,</strong></div>
-            <div class="ttd-space"></div>
-            <div><strong><u>{{ $surat->nama_sekretaris ?? 'Ahmad Djohara' }}</u></strong></div>
+            </thead>
+            <tbody>
+                @foreach ($surat->penugasan as $p)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ mb_strtoupper($p->wasit->user->name) }}</td>
+                        <td>{{ $p->wasit->jenjang }} ({{ $p->wasit->nomor_lisensi }})</td>
+                        <td>{{ $p->peran_wasit }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <div class="pengesahan">
+            @include('pdf.surat-tugas-ttd')
         </div>
     </div>
 </body>
