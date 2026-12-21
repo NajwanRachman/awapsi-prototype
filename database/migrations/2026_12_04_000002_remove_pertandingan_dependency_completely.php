@@ -80,6 +80,9 @@ return new class extends Migration
             $this->dropForeignAndColumn('laporan_wasit', 'pertandingan_id');
         }
 
+        // Hapus foreign key pertandingan_id terlebih dahulu agar index unique tidak terkunci oleh constraint FK
+        $this->dropForeignOnly('penugasan', 'pertandingan_id');
+
         if (Schema::hasIndex('penugasan', 'penugasan_pertandingan_id_wasit_id_unique')) {
             Schema::table('penugasan', fn (Blueprint $table) => $table->dropUnique('penugasan_pertandingan_id_wasit_id_unique'));
         }
@@ -95,7 +98,7 @@ return new class extends Migration
         Schema::dropIfExists('pertandingan');
     }
 
-    private function dropForeignAndColumn(string $tableName, string $columnName): void
+    private function dropForeignOnly(string $tableName, string $columnName): void
     {
         $hasFk = collect(Schema::getForeignKeys($tableName))
             ->contains(fn ($fk) => in_array($columnName, $fk['columns'] ?? [], true));
@@ -105,6 +108,11 @@ return new class extends Migration
                 $table->dropForeign([$columnName]);
             });
         }
+    }
+
+    private function dropForeignAndColumn(string $tableName, string $columnName): void
+    {
+        $this->dropForeignOnly($tableName, $columnName);
 
         if (Schema::hasColumn($tableName, $columnName)) {
             Schema::table($tableName, function (Blueprint $table) use ($columnName) {

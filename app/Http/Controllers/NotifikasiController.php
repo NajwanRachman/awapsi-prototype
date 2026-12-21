@@ -10,9 +10,17 @@ class NotifikasiController extends Controller
 {
     public function index(Request $request): View
     {
-        $notifications = $request->user()->notifications()->paginate(15);
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
-        return view('notifikasi.index', compact('notifications'));
+        $query = $request->user()->notifications();
+        if ($search !== null) {
+            $query->where('data', 'like', "%{$search}%");
+        }
+
+        $notifications = $query->paginate($perPage)->withQueryString();
+
+        return view('notifikasi.index', compact('notifications', 'perPage'));
     }
 
     public function markRead(Request $request, string $id): RedirectResponse

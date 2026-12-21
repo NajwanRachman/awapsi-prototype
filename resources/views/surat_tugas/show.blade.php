@@ -59,26 +59,7 @@
             </div>
         </div>
 
-        <dl class="divide-y divide-[#F1F5F9] text-xs">
-            @if($suratTugas->dasar)
-                <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <dt class="sm:col-span-3 font-bold text-[#64748B]">DASAR</dt>
-                    <dd class="sm:col-span-9 text-[#172B21] whitespace-pre-line">{{ $suratTugas->dasar }}</dd>
-                </div>
-            @endif
-            @if($suratTugas->memperhatikan)
-                <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <dt class="sm:col-span-3 font-bold text-[#64748B]">MEMPERHATIKAN</dt>
-                    <dd class="sm:col-span-9 text-[#172B21] whitespace-pre-line">{{ $suratTugas->memperhatikan }}</dd>
-                </div>
-            @endif
-            <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <dt class="sm:col-span-3 font-bold text-[#64748B]">UNTUK</dt>
-                <dd class="sm:col-span-9 text-[#172B21] whitespace-pre-line">{{ $suratTugas->tujuan_penugasan }}</dd>
-            </div>
-        </dl>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-4 border-t border-[#E2E8F0] text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 text-xs">
             <div><span class="text-[#64748B] block">Pembuat</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->pembuat?->name }}</span></div>
             <div><span class="text-[#64748B] block">Tanggal Penetapan</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->tanggal_penetapan?->format('d M Y') ?? '-' }}</span></div>
             <div><span class="text-[#64748B] block">Tanggal Terbit</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->tanggal_terbit?->format('d M Y') ?? '-' }}</span></div>
@@ -115,6 +96,23 @@
             </table>
         </div>
     </div>
+
+    @php
+        $pdfAvailable = $suratTugas->status_surat === 'Terbit' && auth()->user()->can('download', $suratTugas);
+        $pdfMissingFile = $pdfAvailable
+            && $suratTugas->file_surat
+            && ! \Illuminate\Support\Facades\Storage::disk('public')->exists($suratTugas->file_surat);
+    @endphp
+
+    <x-pdf-preview
+        title="Preview Dokumen Surat Penugasan"
+        :subtitle="$suratTugas->nomor_surat ? 'Nomor: ' . $suratTugas->nomor_surat : null"
+        :available="$pdfAvailable"
+        :missing-file="$pdfMissingFile"
+        :unavailable-message="'Surat penugasan masih berstatus ' . $suratTugas->status_surat . '. Pratinjau dokumen resmi tersedia setelah surat diterbitkan.'"
+        :preview-url="$pdfAvailable ? route('surat-tugas.pdf.preview', $suratTugas) : null"
+        :download-url="$pdfAvailable ? route('surat-tugas.pdf', $suratTugas) : null"
+    />
 
     <div class="aw-panel overflow-hidden">
         <div class="px-5 py-3.5 border-b border-[#E2E8F0]">

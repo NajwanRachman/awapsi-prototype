@@ -12,20 +12,25 @@
 
 @section('content')
 <div class="space-y-5">
-    <form method="GET" action="{{ route('report.penugasan') }}" class="bg-white p-4 rounded-xl border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <select name="wasit_id" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+    <x-table-toolbar
+        :action="route('report.penugasan')"
+        search-placeholder="Cari nama pertandingan, nomor surat, wasit, atau lokasi..."
+        :per-page="$perPage ?? 10"
+        submit-label="Filter"
+    >
+        <select name="wasit_id" class="aw-input min-h-[40px]">
             <option value="">Semua Wasit</option>
             @foreach($wasitList as $w)
                 <option value="{{ $w->id }}" @selected(request('wasit_id') == $w->id)>{{ $w->user->name }}</option>
             @endforeach
         </select>
-        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
-        <input type="text" name="tajuk" value="{{ request('tajuk') }}" placeholder="Tajuk pertandingan / tim..." class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
-        <div class="flex gap-2">
-            <button type="submit" class="flex-1 px-3 py-2 rounded-lg bg-[#166534] text-white text-xs font-semibold cursor-pointer">Filter</button>
-            <a href="{{ route('report.penugasan.pdf', request()->query()) }}" class="px-3 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold">Export PDF</a>
-        </div>
-    </form>
+        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="aw-input min-h-[40px]">
+        <input type="text" name="tajuk" value="{{ request('tajuk') }}" placeholder="Tajuk pertandingan / tim..." class="aw-input min-h-[40px]">
+
+        <x-slot:actions>
+            <a href="{{ route('report.penugasan.pdf', request()->query()) }}" class="btn-emerald min-h-[40px] inline-flex items-center">Export PDF</a>
+        </x-slot:actions>
+    </x-table-toolbar>
 
     <div class="bg-white rounded-xl border border-[#E2E8F0]  overflow-hidden">
         <div class="overflow-x-auto">
@@ -51,14 +56,13 @@
                             <td class="px-4 py-3"><x-status-badge :status="$p->suratTugas->status_surat" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="p-6"><x-empty-state title="Data tidak ditemukan" /></td></tr>
+                        @php $hasFilterRpt1 = request()->filled('q') || request()->filled('wasit_id') || request()->filled('tanggal') || request()->filled('tajuk'); @endphp
+                        <tr><td colspan="6" class="p-6"><x-empty-state :title="$hasFilterRpt1 ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($penugasanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $penugasanList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$penugasanList" />
     </div>
 </div>
 @endsection

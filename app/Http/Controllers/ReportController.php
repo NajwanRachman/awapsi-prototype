@@ -22,10 +22,11 @@ class ReportController extends Controller
     {
         abort_unless(in_array($request->user()->role, ['manager', 'ketua'], true), 403);
 
-        $penugasanList = $this->queryPenugasan($request)->paginate(15)->withQueryString();
+        $perPage = $this->resolvePerPage($request);
+        $penugasanList = $this->queryPenugasan($request)->paginate($perPage)->withQueryString();
         $wasitList = Wasit::with('user')->get();
 
-        return view('report.penugasan', compact('penugasanList', 'wasitList'));
+        return view('report.penugasan', compact('penugasanList', 'wasitList', 'perPage'));
     }
 
     public function exportPenugasanPdf(Request $request): Response
@@ -40,10 +41,11 @@ class ReportController extends Controller
 
     public function matchSummary(Request $request): View
     {
-        $laporanList = $this->queryMatchSummary($request)->paginate(15)->withQueryString();
+        $perPage = $this->resolvePerPage($request);
+        $laporanList = $this->queryMatchSummary($request)->paginate($perPage)->withQueryString();
         $wasitList = $request->user()->isWasit() ? collect() : Wasit::with('user')->get();
 
-        return view('report.match_summary', compact('laporanList', 'wasitList'));
+        return view('report.match_summary', compact('laporanList', 'wasitList', 'perPage'));
     }
 
     public function exportMatchSummaryPdf(Request $request): Response
@@ -56,9 +58,10 @@ class ReportController extends Controller
 
     public function laporanKhusus(Request $request): View
     {
-        $laporanList = $this->queryLaporanKhusus($request)->paginate(15)->withQueryString();
+        $perPage = $this->resolvePerPage($request);
+        $laporanList = $this->queryLaporanKhusus($request)->paginate($perPage)->withQueryString();
 
-        return view('report.laporan_khusus', compact('laporanList'));
+        return view('report.laporan_khusus', compact('laporanList', 'perPage'));
     }
 
     public function exportLaporanKhususPdf(Request $request): Response
@@ -73,6 +76,18 @@ class ReportController extends Controller
     {
         $query = Penugasan::with(['suratTugas', 'wasit.user', 'laporanWasit']);
 
+        if ($search = $this->resolveSearch($request)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('peran_wasit', 'like', "%{$search}%")
+                    ->orWhereHas('wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                            ->orWhere('status_surat', 'like', "%{$search}%");
+                    });
+            });
+        }
         if ($wasitId = $request->integer('wasit_id')) {
             $query->where('wasit_id', $wasitId);
         }
@@ -97,6 +112,20 @@ class ReportController extends Controller
             $query->where('wasit_id', $wasitId);
         }
 
+        if ($search = $this->resolveSearch($request)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_tim_a', 'like', "%{$search}%")
+                    ->orWhere('nama_tim_b', 'like', "%{$search}%")
+                    ->orWhere('status_laporan', 'like', "%{$search}%")
+                    ->orWhereHas('wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('penugasan.suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%");
+                    });
+            });
+        }
+
         if ($tanggal = $request->string('tanggal')->trim()->value()) {
             $query->whereHas('penugasan.suratTugas', fn ($sq) => $sq->whereDate('tanggal_mulai', '<=', $tanggal)->whereDate('tanggal_selesai', '>=', $tanggal));
         }
@@ -111,6 +140,19 @@ class ReportController extends Controller
 
         if ($user->isWasit()) {
             $query->where('user_id', $user->id);
+        }
+        if ($search = $this->resolveSearch($request)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('jenis_kejadian', 'like', "%{$search}%")
+                    ->orWhere('kronologi', 'like', "%{$search}%")
+                    ->orWhere('tindakan', 'like', "%{$search}%")
+                    ->orWhere('status_laporan', 'like', "%{$search}%")
+                    ->orWhereHas('pelapor', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%");
+                    });
+            });
         }
         if ($tanggal = $request->string('tanggal')->trim()->value()) {
             $query->whereDate('tanggal_laporan', $tanggal);

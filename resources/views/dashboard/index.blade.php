@@ -266,7 +266,7 @@
                     <tbody>
                         @forelse($pertandinganMendatang as $st)
                             <tr>
-                                <td class="font-mono font-semibold text-[#172B21]">{{ $st->nomor_surat }}</td>
+                                <td class="font-mono font-normal text-[#172B21]">{{ $st->nomor_surat }}</td>
                                 <td class="font-semibold text-[#172B21]">{{ $st->nama_pertandingan }}</td>
                                 <td class="whitespace-nowrap">
                                     {{ $st->tanggal_mulai?->format('d M Y') ?? '-' }}
@@ -310,11 +310,18 @@
             </div>
         </div>
 
-        <div class="aw-panel overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
-                <h2 class="text-sm font-bold text-[#172B21]">Penugasan Resmi Saya</h2>
-                <a href="{{ route('match-summary.index') }}" class="btn-tertiary">Match Summary</a>
-            </div>
+        <div class="space-y-3">
+            <x-table-toolbar
+                :action="route('dashboard')"
+                search-placeholder="Cari nama pertandingan, nomor surat, lokasi, atau peran..."
+                :per-page="$perPage ?? 10"
+            />
+
+            <div class="aw-panel overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#172B21]">Penugasan Resmi Saya</h2>
+                    <a href="{{ route('match-summary.index') }}" class="btn-tertiary">Match Summary</a>
+                </div>
             <div class="overflow-x-auto">
                 <table class="aw-table">
                     <thead>
@@ -330,7 +337,7 @@
                     <tbody>
                         @forelse($penugasanSaya as $p)
                             <tr>
-                                <td class="font-mono font-semibold text-[#172B21] whitespace-nowrap">{{ $p->suratTugas->nomor_surat }}</td>
+                                <td class="font-mono font-normal text-[#172B21] whitespace-nowrap">{{ $p->suratTugas->nomor_surat }}</td>
                                 <td class="font-semibold text-[#172B21]">{{ $p->nama_kegiatan }}</td>
                                 <td class="text-xs text-[#64748B]">
                                     {{ $p->tanggal_kegiatan }}<br>
@@ -356,11 +363,13 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-xs text-[#64748B] py-8">Belum ada penugasan resmi yang diterbitkan.</td></tr>
+                            <tr><td colspan="6"><x-empty-state :title="request()->filled('q') ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="request()->filled('q') ? 'Ubah kata kunci pencarian penugasan Anda.' : 'Belum ada penugasan resmi yang diterbitkan.'" /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
+            <x-pagination-footer :paginator="$penugasanSaya" />
+        </div>
         </div>
     @endcan
 </div>

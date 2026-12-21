@@ -24,20 +24,49 @@ class MatchSummaryController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
         if ($user->isWasit()) {
             $wasit = $user->wasit;
-            // Hanya Wasit Utama yang membuat laporan Match Summary
-            $penugasanList = $wasit
-                ? Penugasan::with(['suratTugas', 'laporanWasit'])
-                    ->where('wasit_id', $wasit->id)
-                    ->where('peran_wasit', 'Wasit Utama')
-                    ->whereHas('suratTugas', fn ($q) => $q->where('status_surat', 'Terbit'))
-                    ->latest()
-                    ->paginate(10)
-                : Penugasan::whereRaw('1 = 0')->paginate(10);
+            if (! $wasit) {
+                $penugasanList = Penugasan::whereRaw('1 = 0')->paginate($perPage)->withQueryString();
 
-            return view('match_summary.index', compact('penugasanList'));
+                return view('match_summary.index', compact('penugasanList', 'perPage'));
+            }
+
+            // Hanya Wasit Utama yang membuat laporan Match Summary
+            $penugasanQuery = Penugasan::with(['suratTugas', 'laporanWasit'])
+                ->where('wasit_id', $wasit->id)
+                ->where('peran_wasit', 'Wasit Utama')
+                ->whereHas('suratTugas', fn ($q) => $q->where('status_surat', 'Terbit'));
+
+            if ($status = $request->string('status')->trim()->value()) {
+                if ($status === 'Belum dibuat') {
+                    $penugasanQuery->doesntHave('laporanWasit');
+                } else {
+                    $penugasanQuery->whereHas('laporanWasit', fn ($lq) => $lq->where('status_laporan', $status));
+                }
+            }
+
+            if ($search !== null) {
+                $penugasanQuery->where(function ($q) use ($search) {
+                    $q->whereHas('suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                            ->orWhere('tanggal_mulai', 'like', "%{$search}%");
+                    })->orWhereHas('laporanWasit', function ($lq) use ($search) {
+                        $lq->where('nama_tim_a', 'like', "%{$search}%")
+                            ->orWhere('nama_tim_b', 'like', "%{$search}%")
+                            ->orWhere('status_laporan', 'like', "%{$search}%");
+                    });
+                });
+            }
+
+            $penugasanList = $penugasanQuery->latest()->paginate($perPage)->withQueryString();
+
+            return view('match_summary.index', compact('penugasanList', 'perPage'));
         }
 
         $query = LaporanWasit::with(['wasit.user', 'penugasan.suratTugas']);
@@ -46,9 +75,24 @@ class MatchSummaryController extends Controller
             $query->where('status_laporan', $status);
         }
 
-        $laporanList = $query->latest()->paginate(10)->withQueryString();
+        if ($search !== null) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_tim_a', 'like', "%{$search}%")
+                    ->orWhere('nama_tim_b', 'like', "%{$search}%")
+                    ->orWhere('status_laporan', 'like', "%{$search}%")
+                    ->orWhereHas('wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('penugasan.suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                            ->orWhere('tanggal_mulai', 'like', "%{$search}%");
+                    });
+            });
+        }
 
-        return view('match_summary.index', compact('laporanList'));
+        $laporanList = $query->latest()->paginate($perPage)->withQueryString();
+
+        return view('match_summary.index', compact('laporanList', 'perPage'));
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -73,19 +117,13 @@ class MatchSummaryController extends Controller
             return redirect()->route('match-summary.edit', $penugasan->laporanWasit);
         }
 
-        $daftarPerangkat = $penugasan->suratTugas?->penugasan ?? collect();
-        $perangkatDefault = [
-            'asisten_wasit_1' => $daftarPerangkat->firstWhere('peran_wasit', 'Asisten Wasit 1')?->wasit?->user?->name ?? '',
-            'asisten_wasit_2' => $daftarPerangkat->firstWhere('peran_wasit', 'Asisten Wasit 2')?->wasit?->user?->name ?? '',
-            'wasit_pengganti' => $daftarPerangkat->firstWhere('peran_wasit', 'Wasit Cadangan')?->wasit?->user?->name ?? '',
-        ];
-
+        $daftarPerangkat = $this->resolvePerangkatFromPenugasan($penugasan);
         [$namaTimA, $namaTimB] = $this->resolveTimNames($penugasan);
 
         return view('match_summary.form', [
             'penugasan' => $penugasan,
             'laporan' => null,
-            'perangkatDefault' => $perangkatDefault,
+            'daftarPerangkat' => $daftarPerangkat,
             'namaTimA' => $namaTimA,
             'namaTimB' => $namaTimB,
         ]);
@@ -96,7 +134,8 @@ class MatchSummaryController extends Controller
         $user = $request->user();
         abort_unless($user->isWasit(), 403);
 
-        $penugasan = Penugasan::with(['suratTugas', 'laporanWasit'])->findOrFail($request->integer('penugasan_id'));
+        $penugasan = Penugasan::with(['suratTugas.penugasan.wasit.user', 'laporanWasit'])
+            ->findOrFail($request->integer('penugasan_id'));
 
         if (
             $penugasan->wasit_id !== $user->wasit?->id
@@ -114,26 +153,47 @@ class MatchSummaryController extends Controller
         $aksi = $request->input('aksi', 'draft');
         $statusLaporan = $aksi === 'kirim' ? 'Terkirim' : 'Draft';
         [$defaultTimA, $defaultTimB] = $this->resolveTimNames($penugasan);
+        $perangkatFields = $this->extractPerangkatFields($penugasan);
+        $skorBabak1A = (int) $validated['skor_babak_pertama_a'];
+        $skorBabak1B = (int) $validated['skor_babak_pertama_b'];
+        $skorBabak2A = (int) $validated['skor_babak_kedua_a'];
+        $skorBabak2B = (int) $validated['skor_babak_kedua_b'];
+        $skorAkhirA = $skorBabak1A + $skorBabak2A;
+        $skorAkhirB = $skorBabak1B + $skorBabak2B;
 
-        $laporan = DB::transaction(function () use ($validated, $penugasan, $statusLaporan, $request, $defaultTimA, $defaultTimB) {
+        $laporan = DB::transaction(function () use (
+            $validated,
+            $penugasan,
+            $statusLaporan,
+            $request,
+            $defaultTimA,
+            $defaultTimB,
+            $perangkatFields,
+            $skorBabak1A,
+            $skorBabak1B,
+            $skorBabak2A,
+            $skorBabak2B,
+            $skorAkhirA,
+            $skorAkhirB
+        ) {
             $laporan = LaporanWasit::create([
                 'penugasan_id' => $penugasan->id,
                 'wasit_id' => $penugasan->wasit_id,
-                'asisten_wasit_1' => $validated['asisten_wasit_1'],
-                'asisten_wasit_2' => $validated['asisten_wasit_2'],
-                'wasit_pengganti' => $validated['wasit_pengganti'] ?? null,
+                'asisten_wasit_1' => $perangkatFields['asisten_wasit_1'],
+                'asisten_wasit_2' => $perangkatFields['asisten_wasit_2'],
+                'wasit_pengganti' => $perangkatFields['wasit_pengganti'],
                 'nama_tim_a' => ! empty($validated['nama_tim_a']) ? $validated['nama_tim_a'] : $defaultTimA,
                 'nama_tim_b' => ! empty($validated['nama_tim_b']) ? $validated['nama_tim_b'] : $defaultTimB,
-                'skor_babak_pertama_a' => $validated['skor_babak_pertama_a'] ?? 0,
-                'skor_babak_pertama_b' => $validated['skor_babak_pertama_b'] ?? 0,
-                'skor_babak_kedua_a' => $validated['skor_babak_kedua_a'] ?? 0,
-                'skor_babak_kedua_b' => $validated['skor_babak_kedua_b'] ?? 0,
+                'skor_babak_pertama_a' => $skorBabak1A,
+                'skor_babak_pertama_b' => $skorBabak1B,
+                'skor_babak_kedua_a' => $skorBabak2A,
+                'skor_babak_kedua_b' => $skorBabak2B,
                 'skor_extra_time_a' => $validated['skor_extra_time_a'] ?? null,
                 'skor_extra_time_b' => $validated['skor_extra_time_b'] ?? null,
                 'skor_penalty_a' => $validated['skor_penalty_a'] ?? null,
                 'skor_penalty_b' => $validated['skor_penalty_b'] ?? null,
-                'skor_akhir_a' => $validated['skor_akhir_a'],
-                'skor_akhir_b' => $validated['skor_akhir_b'],
+                'skor_akhir_a' => $skorAkhirA,
+                'skor_akhir_b' => $skorAkhirB,
                 'tambahan_waktu_babak_1' => $validated['tambahan_waktu_babak_1'] ?? 0,
                 'tambahan_waktu_babak_2' => $validated['tambahan_waktu_babak_2'] ?? 0,
                 'sikap_pemain_a' => $validated['sikap_pemain_a'] ?? null,
@@ -164,14 +224,19 @@ class MatchSummaryController extends Controller
 
         $matchSummary->load([
             'wasit.user',
-            'penugasan.suratTugas',
+            'penugasan.suratTugas.penugasan.wasit.user',
             'reviewer',
             'detailGol',
             'kartuPertandingan',
             'fotoBukti',
         ]);
 
-        return view('match_summary.show', ['laporan' => $matchSummary]);
+        $daftarPerangkat = $this->resolvePerangkatFromPenugasan($matchSummary->penugasan);
+
+        return view('match_summary.show', [
+            'laporan' => $matchSummary,
+            'daftarPerangkat' => $daftarPerangkat,
+        ]);
     }
 
     public function edit(LaporanWasit $matchSummary): View
@@ -179,22 +244,19 @@ class MatchSummaryController extends Controller
         Gate::authorize('update', $matchSummary);
 
         $matchSummary->load([
-            'penugasan.suratTugas',
+            'penugasan.suratTugas.penugasan.wasit.user',
             'detailGol',
             'kartuPertandingan',
             'fotoBukti',
         ]);
 
+        $daftarPerangkat = $this->resolvePerangkatFromPenugasan($matchSummary->penugasan);
         [$namaTimA, $namaTimB] = $this->resolveTimNames($matchSummary->penugasan, $matchSummary);
 
         return view('match_summary.form', [
             'penugasan' => $matchSummary->penugasan,
             'laporan' => $matchSummary,
-            'perangkatDefault' => [
-                'asisten_wasit_1' => $matchSummary->asisten_wasit_1 ?? '',
-                'asisten_wasit_2' => $matchSummary->asisten_wasit_2 ?? '',
-                'wasit_pengganti' => $matchSummary->wasit_pengganti ?? '',
-            ],
+            'daftarPerangkat' => $daftarPerangkat,
             'namaTimA' => $namaTimA,
             'namaTimB' => $namaTimB,
         ]);
@@ -204,28 +266,51 @@ class MatchSummaryController extends Controller
     {
         Gate::authorize('update', $matchSummary);
 
+        $matchSummary->loadMissing(['penugasan.suratTugas.penugasan.wasit.user']);
+
         $validated = $this->validatePayload($request);
         $aksi = $request->input('aksi', 'draft');
         $statusLaporan = $aksi === 'kirim' ? 'Terkirim' : $matchSummary->status_laporan;
         [$defaultTimA, $defaultTimB] = $this->resolveTimNames($matchSummary->penugasan, $matchSummary);
+        $perangkatFields = $this->extractPerangkatFields($matchSummary->penugasan);
+        $skorBabak1A = (int) $validated['skor_babak_pertama_a'];
+        $skorBabak1B = (int) $validated['skor_babak_pertama_b'];
+        $skorBabak2A = (int) $validated['skor_babak_kedua_a'];
+        $skorBabak2B = (int) $validated['skor_babak_kedua_b'];
+        $skorAkhirA = $skorBabak1A + $skorBabak2A;
+        $skorAkhirB = $skorBabak1B + $skorBabak2B;
 
-        DB::transaction(function () use ($validated, $matchSummary, $statusLaporan, $request, $defaultTimA, $defaultTimB) {
+        DB::transaction(function () use (
+            $validated,
+            $matchSummary,
+            $statusLaporan,
+            $request,
+            $defaultTimA,
+            $defaultTimB,
+            $perangkatFields,
+            $skorBabak1A,
+            $skorBabak1B,
+            $skorBabak2A,
+            $skorBabak2B,
+            $skorAkhirA,
+            $skorAkhirB
+        ) {
             $matchSummary->update([
-                'asisten_wasit_1' => $validated['asisten_wasit_1'],
-                'asisten_wasit_2' => $validated['asisten_wasit_2'],
-                'wasit_pengganti' => $validated['wasit_pengganti'] ?? null,
+                'asisten_wasit_1' => $perangkatFields['asisten_wasit_1'],
+                'asisten_wasit_2' => $perangkatFields['asisten_wasit_2'],
+                'wasit_pengganti' => $perangkatFields['wasit_pengganti'],
                 'nama_tim_a' => ! empty($validated['nama_tim_a']) ? $validated['nama_tim_a'] : $defaultTimA,
                 'nama_tim_b' => ! empty($validated['nama_tim_b']) ? $validated['nama_tim_b'] : $defaultTimB,
-                'skor_babak_pertama_a' => $validated['skor_babak_pertama_a'] ?? 0,
-                'skor_babak_pertama_b' => $validated['skor_babak_pertama_b'] ?? 0,
-                'skor_babak_kedua_a' => $validated['skor_babak_kedua_a'] ?? 0,
-                'skor_babak_kedua_b' => $validated['skor_babak_kedua_b'] ?? 0,
+                'skor_babak_pertama_a' => $skorBabak1A,
+                'skor_babak_pertama_b' => $skorBabak1B,
+                'skor_babak_kedua_a' => $skorBabak2A,
+                'skor_babak_kedua_b' => $skorBabak2B,
                 'skor_extra_time_a' => $validated['skor_extra_time_a'] ?? null,
                 'skor_extra_time_b' => $validated['skor_extra_time_b'] ?? null,
                 'skor_penalty_a' => $validated['skor_penalty_a'] ?? null,
                 'skor_penalty_b' => $validated['skor_penalty_b'] ?? null,
-                'skor_akhir_a' => $validated['skor_akhir_a'],
-                'skor_akhir_b' => $validated['skor_akhir_b'],
+                'skor_akhir_a' => $skorAkhirA,
+                'skor_akhir_b' => $skorAkhirB,
                 'tambahan_waktu_babak_1' => $validated['tambahan_waktu_babak_1'] ?? 0,
                 'tambahan_waktu_babak_2' => $validated['tambahan_waktu_babak_2'] ?? 0,
                 'sikap_pemain_a' => $validated['sikap_pemain_a'] ?? null,
@@ -313,9 +398,34 @@ class MatchSummaryController extends Controller
     {
         Gate::authorize('view', $matchSummary);
 
+        [$pdf, $slugRef] = $this->buildMatchSummaryPdf($matchSummary);
+
+        return $pdf->download("match-summary-{$slugRef}.pdf");
+    }
+
+    public function previewPdf(LaporanWasit $matchSummary): Response
+    {
+        Gate::authorize('view', $matchSummary);
+
+        abort_unless(
+            in_array($matchSummary->status_laporan, ['Terkirim', 'Terdokumentasi'], true),
+            404,
+            'Dokumen PDF belum tersedia.'
+        );
+
+        [$pdf, $slugRef] = $this->buildMatchSummaryPdf($matchSummary);
+
+        return $pdf->stream("match-summary-{$slugRef}.pdf");
+    }
+
+    /**
+     * @return array{0: \Barryvdh\DomPDF\PDF, 1: string}
+     */
+    private function buildMatchSummaryPdf(LaporanWasit $matchSummary): array
+    {
         $matchSummary->load([
             'wasit.user',
-            'penugasan.suratTugas',
+            'penugasan.suratTugas.penugasan.wasit.user',
             'detailGol',
             'kartuPertandingan',
             'fotoBukti',
@@ -324,7 +434,52 @@ class MatchSummaryController extends Controller
         $pdf = Pdf::loadView('pdf.match-summary', ['laporan' => $matchSummary])->setPaper('a4', 'portrait');
         $slugRef = Str::slug($matchSummary->nomor_referensi ?: ('ms-' . $matchSummary->id));
 
-        return $pdf->download("match-summary-{$slugRef}.pdf");
+        return [$pdf, $slugRef];
+    }
+
+    /**
+     * Ambil daftar perangkat pertandingan aktual dari Surat Tugas terkait, terurut sesuai jabatan.
+     *
+     * @return array<int, array{peran: string, nama: string, nomor_lisensi: ?string}>
+     */
+    private function resolvePerangkatFromPenugasan(?Penugasan $penugasan): array
+    {
+        if (! $penugasan?->suratTugas) {
+            return [];
+        }
+
+        $urutanPeran = [
+            'Wasit Utama' => 1,
+            'Asisten Wasit 1' => 2,
+            'Asisten Wasit 2' => 3,
+            'Wasit Cadangan' => 4,
+        ];
+
+        return $penugasan->suratTugas->penugasan
+            ->sortBy(fn (Penugasan $item) => $urutanPeran[$item->peran_wasit] ?? 99)
+            ->values()
+            ->map(fn (Penugasan $item) => [
+                'peran' => $item->peran_wasit,
+                'nama' => $item->wasit?->user?->name ?? '-',
+                'nomor_lisensi' => $item->wasit?->nomor_lisensi,
+            ])
+            ->all();
+    }
+
+    /**
+     * Ekstrak nilai kolom perangkat untuk penyimpanan pada tabel laporan_wasit dari Surat Penugasan.
+     *
+     * @return array{asisten_wasit_1: ?string, asisten_wasit_2: ?string, wasit_pengganti: ?string}
+     */
+    private function extractPerangkatFields(?Penugasan $penugasan): array
+    {
+        $daftar = $penugasan?->suratTugas?->penugasan ?? collect();
+
+        return [
+            'asisten_wasit_1' => $daftar->firstWhere('peran_wasit', 'Asisten Wasit 1')?->wasit?->user?->name,
+            'asisten_wasit_2' => $daftar->firstWhere('peran_wasit', 'Asisten Wasit 2')?->wasit?->user?->name,
+            'wasit_pengganti' => $daftar->firstWhere('peran_wasit', 'Wasit Cadangan')?->wasit?->user?->name,
+        ];
     }
 
     /**
@@ -350,22 +505,17 @@ class MatchSummaryController extends Controller
     private function validatePayload(Request $request): array
     {
         return $request->validate([
-            'asisten_wasit_1' => ['required', 'string', 'max:150'],
-            'asisten_wasit_2' => ['required', 'string', 'max:150'],
-            'wasit_pengganti' => ['nullable', 'string', 'max:150'],
             'nama_tim_a' => ['nullable', 'string', 'max:150'],
             'nama_tim_b' => ['nullable', 'string', 'max:150'],
 
-            'skor_babak_pertama_a' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_babak_pertama_b' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_babak_kedua_a' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_babak_kedua_b' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'skor_babak_pertama_a' => ['required', 'integer', 'min:0', 'max:50'],
+            'skor_babak_pertama_b' => ['required', 'integer', 'min:0', 'max:50'],
+            'skor_babak_kedua_a' => ['required', 'integer', 'min:0', 'max:50'],
+            'skor_babak_kedua_b' => ['required', 'integer', 'min:0', 'max:50'],
             'skor_extra_time_a' => ['nullable', 'integer', 'min:0', 'max:50'],
             'skor_extra_time_b' => ['nullable', 'integer', 'min:0', 'max:50'],
             'skor_penalty_a' => ['nullable', 'integer', 'min:0', 'max:50'],
             'skor_penalty_b' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'skor_akhir_a' => ['required', 'integer', 'min:0', 'max:50'],
-            'skor_akhir_b' => ['required', 'integer', 'min:0', 'max:50'],
             'tambahan_waktu_babak_1' => ['nullable', 'integer', 'min:0', 'max:30'],
             'tambahan_waktu_babak_2' => ['nullable', 'integer', 'min:0', 'max:30'],
             'sikap_pemain_a' => ['nullable', 'string', 'max:1000'],
@@ -390,10 +540,22 @@ class MatchSummaryController extends Controller
             'kartu.*.menit' => ['required_with:kartu', 'integer', 'min:1', 'max:150'],
             'kartu.*.alasan' => ['nullable', 'string', 'max:255'],
         ], [
-            'asisten_wasit_1.required' => 'Nama Asisten Wasit 1 wajib diisi.',
-            'asisten_wasit_2.required' => 'Nama Asisten Wasit 2 wajib diisi.',
-            'skor_akhir_a.required' => 'Skor akhir tim tuan rumah wajib diisi.',
-            'skor_akhir_b.required' => 'Skor akhir tim tamu wajib diisi.',
+            'skor_babak_pertama_a.required' => 'Jumlah gol babak pertama Tim A wajib diisi.',
+            'skor_babak_pertama_a.integer' => 'Jumlah gol babak pertama Tim A harus berupa bilangan bulat.',
+            'skor_babak_pertama_a.min' => 'Jumlah gol babak pertama Tim A tidak boleh negatif.',
+            'skor_babak_pertama_b.required' => 'Jumlah gol babak pertama Tim B wajib diisi.',
+            'skor_babak_pertama_b.integer' => 'Jumlah gol babak pertama Tim B harus berupa bilangan bulat.',
+            'skor_babak_pertama_b.min' => 'Jumlah gol babak pertama Tim B tidak boleh negatif.',
+            'skor_babak_kedua_a.required' => 'Jumlah gol babak kedua Tim A wajib diisi.',
+            'skor_babak_kedua_a.integer' => 'Jumlah gol babak kedua Tim A harus berupa bilangan bulat.',
+            'skor_babak_kedua_a.min' => 'Jumlah gol babak kedua Tim A tidak boleh negatif.',
+            'skor_babak_kedua_b.required' => 'Jumlah gol babak kedua Tim B wajib diisi.',
+            'skor_babak_kedua_b.integer' => 'Jumlah gol babak kedua Tim B harus berupa bilangan bulat.',
+            'skor_babak_kedua_b.min' => 'Jumlah gol babak kedua Tim B tidak boleh negatif.',
+            'tambahan_waktu_babak_1.integer' => 'Tambahan waktu babak 1 harus berupa bilangan bulat.',
+            'tambahan_waktu_babak_1.min' => 'Tambahan waktu babak 1 tidak boleh negatif.',
+            'tambahan_waktu_babak_2.integer' => 'Tambahan waktu babak 2 harus berupa bilangan bulat.',
+            'tambahan_waktu_babak_2.min' => 'Tambahan waktu babak 2 tidak boleh negatif.',
             'bukti_foto.*.mimes' => 'File bukti harus berupa foto JPG, JPEG, PNG, atau WEBP.',
             'bukti_foto.*.max' => 'Ukuran setiap foto bukti maksimal 5 MB.',
             'kartu.*.nama_pemain.required_with' => 'Nama pemain pada catatan kartu wajib diisi.',

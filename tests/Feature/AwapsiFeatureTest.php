@@ -142,10 +142,16 @@ class AwapsiFeatureTest extends TestCase
 
         $tglMatch = now()->addDays(20)->toDateString();
 
-        // Manager buat Draft tanpa input pertandingan_id (input nama pertandingan manual & otomatis generate UNTUK)
+        // Form Buat Surat Tugas tidak lagi menampilkan input DASAR, MEMPERHATIKAN, maupun Pratinjau
+        $this->actingAs($manager)->get('/surat-tugas/create')
+            ->assertOk()
+            ->assertDontSee('name="dasar"', false)
+            ->assertDontSee('name="memperhatikan"', false)
+            ->assertDontSee('preview-untuk', false);
+
+        // Manager buat Draft tanpa input dasar/memperhatikan (diisi hardcoded oleh sistem)
         $this->actingAs($manager)->post('/surat-tugas', [
             'tanggal_pembuatan' => now()->toDateString(),
-            'memperhatikan' => 'Statuta PSSI Edisi Tahun 2025',
             'nama_pertandingan' => 'Piala Soeratin Uji Alur',
             'tanggal_mulai' => $tglMatch,
             'tanggal_selesai' => now()->addDays(21)->toDateString(),
@@ -239,7 +245,7 @@ class AwapsiFeatureTest extends TestCase
 
         // Arsip surat tugas dengan pilihan per_page & halaman /surat-tugas Manager
         $this->actingAs($manager)->get('/arsip/surat?per_page=5')->assertOk();
-        $this->actingAs($manager)->get('/surat-tugas')->assertOk()->assertSee('Rekap Beban Penugasan Wasit');
+        $this->actingAs($manager)->get('/surat-tugas')->assertOk()->assertDontSee('Rekap Beban Penugasan Wasit');
 
         // BR-11: Wasit yang ditugaskan bisa unduh PDF, wasit lain ditolak
         $this->actingAs($wasit2)->get("/surat-tugas/{$surat->id}/pdf")->assertOk();
@@ -270,20 +276,24 @@ class AwapsiFeatureTest extends TestCase
         $asistenUser = $penugasanAsisten->wasit->user;
         $this->actingAs($asistenUser)->get("/match-summary/create?penugasan_id={$penugasanAsisten->id}")->assertForbidden();
 
-        // Wasit1 (Wasit Utama) membuat dan mengirim Match Summary dengan perangkat wasit & foto bukti
+        $penugasanAw1 = Penugasan::with('wasit.user')->where('surat_tugas_id', $surat3->id)->where('peran_wasit', 'Asisten Wasit 1')->first();
+        $penugasanAw2 = Penugasan::with('wasit.user')->where('surat_tugas_id', $surat3->id)->where('peran_wasit', 'Asisten Wasit 2')->first();
+        $penugasanCad = Penugasan::with('wasit.user')->where('surat_tugas_id', $surat3->id)->where('peran_wasit', 'Wasit Cadangan')->first();
+
+        // Wasit1 (Wasit Utama) membuat dan mengirim Match Summary (perangkat & skor akhir dihitung otomatis backend)
         $this->actingAs($wasit1)->post('/match-summary', [
             'penugasan_id' => $penugasan->id,
-            'asisten_wasit_1' => 'Eko Prasetyo',
-            'asisten_wasit_2' => 'Fajar Maulana',
-            'wasit_pengganti' => 'Gilang Permana',
+            'asisten_wasit_1' => 'Nama Palsu Manipulasi',
+            'asisten_wasit_2' => 'Nama Palsu 2',
+            'wasit_pengganti' => 'Nama Palsu 3',
             'nama_tim_a' => 'Persib U-21',
             'nama_tim_b' => 'Persikab U-21',
             'skor_babak_pertama_a' => 1,
             'skor_babak_pertama_b' => 0,
             'skor_babak_kedua_a' => 2,
-            'skor_babak_kedua_b' => 0,
-            'skor_akhir_a' => 2,
-            'skor_akhir_b' => 0,
+            'skor_babak_kedua_b' => 1,
+            'skor_akhir_a' => 99,
+            'skor_akhir_b' => 88,
             'tambahan_waktu_babak_1' => 1,
             'tambahan_waktu_babak_2' => 3,
             'bukti_foto' => [
@@ -312,9 +322,11 @@ class AwapsiFeatureTest extends TestCase
 
         $ms = $penugasan->laporanWasit()->firstOrFail();
         $this->assertEquals('Terkirim', $ms->status_laporan);
-        $this->assertEquals('Eko Prasetyo', $ms->asisten_wasit_1);
-        $this->assertEquals('Fajar Maulana', $ms->asisten_wasit_2);
-        $this->assertEquals('Gilang Permana', $ms->wasit_pengganti);
+        $this->assertEquals($penugasanAw1?->wasit?->user?->name, $ms->asisten_wasit_1);
+        $this->assertEquals($penugasanAw2?->wasit?->user?->name, $ms->asisten_wasit_2);
+        $this->assertEquals($penugasanCad?->wasit?->user?->name, $ms->wasit_pengganti);
+        $this->assertEquals(3, $ms->skor_akhir_a);
+        $this->assertEquals(1, $ms->skor_akhir_b);
         $this->assertCount(1, $ms->fotoBukti);
         $this->actingAs($manager)->get('/match-summary/foto/' . $ms->fotoBukti->first()->id)->assertOk();
         $this->assertDatabaseHas('kartu_pertandingan', [
@@ -436,16 +448,27 @@ class AwapsiFeatureTest extends TestCase
         $this->actingAs($wasitUtama)->get("/match-summary/create?penugasan_id={$penugasanUtama->id}")
             ->assertOk()
             ->assertSee('Persib U-20 vs Persija U-20')
-            ->assertSee($asisten1->name);
+            ->assertSee($asisten1->name)
+            ->assertDontSee('name="asisten_wasit_1"', false)
+            ->assertDontSee('name="skor_akhir_a"', false);
+
+        // Validasi nilai gol negatif ditolak backend
+        $this->actingAs($wasitUtama)->post('/match-summary', [
+            'penugasan_id' => $penugasanUtama->id,
+            'skor_babak_pertama_a' => -1,
+            'skor_babak_pertama_b' => 0,
+            'skor_babak_kedua_a' => 0,
+            'skor_babak_kedua_b' => 0,
+        ])->assertSessionHasErrors(['skor_babak_pertama_a']);
 
         $this->actingAs($wasitUtama)->post('/match-summary', [
             'penugasan_id' => $penugasanUtama->id,
-            'asisten_wasit_1' => $asisten1->name,
-            'asisten_wasit_2' => 'Asisten Manual 2',
             'nama_tim_a' => 'Persib U-20',
             'nama_tim_b' => 'Persija U-20',
-            'skor_akhir_a' => 2,
-            'skor_akhir_b' => 1,
+            'skor_babak_pertama_a' => 2,
+            'skor_babak_pertama_b' => 2,
+            'skor_babak_kedua_a' => 1,
+            'skor_babak_kedua_b' => 2,
             'kartu' => [
                 [
                     'nama_pemain' => 'Rizky Pratama',
@@ -467,10 +490,14 @@ class AwapsiFeatureTest extends TestCase
             'aksi' => 'kirim',
         ])->assertRedirect();
 
-        // Test Case 3: Konsistensi data & pencegahan duplikasi
+        // Test Case 3: Konsistensi data, perhitungan skor otomatis (3-4), & pencegahan duplikasi
         $laporan = $penugasanUtama->laporanWasit()->firstOrFail();
         $this->assertEquals($penugasanUtama->id, $laporan->penugasan_id);
         $this->assertEquals($wasitUtama->wasit->id, $laporan->wasit_id);
+        $this->assertEquals($asisten1->name, $laporan->asisten_wasit_1);
+        $this->assertNull($laporan->asisten_wasit_2);
+        $this->assertEquals(3, $laporan->skor_akhir_a);
+        $this->assertEquals(4, $laporan->skor_akhir_b);
         $this->assertEquals('Persib U-20 vs Persija U-20', $laporan->nama_pertandingan);
         $this->assertEquals('Persib U-20', $laporan->nama_tim_a_tampil);
         $this->assertEquals('Persija U-20', $laporan->nama_tim_b_tampil);
@@ -478,10 +505,10 @@ class AwapsiFeatureTest extends TestCase
         // Tidak boleh membuat duplikat Match Summary pada penugasan yang sama
         $this->actingAs($wasitUtama)->post('/match-summary', [
             'penugasan_id' => $penugasanUtama->id,
-            'asisten_wasit_1' => $asisten1->name,
-            'asisten_wasit_2' => 'Asisten Manual 2',
-            'skor_akhir_a' => 0,
-            'skor_akhir_b' => 0,
+            'skor_babak_pertama_a' => 0,
+            'skor_babak_pertama_b' => 0,
+            'skor_babak_kedua_a' => 0,
+            'skor_babak_kedua_b' => 0,
         ])->assertRedirect(route('match-summary.show', $laporan));
         $this->assertEquals(1, \App\Models\LaporanWasit::where('penugasan_id', $penugasanUtama->id)->count());
 
@@ -494,5 +521,242 @@ class AwapsiFeatureTest extends TestCase
         $this->actingAs($manager)->get('/arsip/match-summary')->assertOk()->assertSee('Persib U-20 vs Persija U-20');
         $this->actingAs($manager)->get('/report/match-summary')->assertOk()->assertSee('Persib U-20 vs Persija U-20');
         $this->actingAs($manager)->get("/match-summary/{$laporan->id}/pdf")->assertOk();
+    }
+
+    public function test_pdf_preview_otorisasi_dan_penanganan_kondisi_dokumen(): void
+    {
+        $manager = User::where('email', 'manager@awapsi.test')->firstOrFail();
+        $ketua = User::where('email', 'ketua@awapsi.test')->firstOrFail();
+
+        $suratTerbit = SuratTugas::where('status_surat', 'Terbit')->firstOrFail();
+        $penugasanUtama = $suratTerbit->penugasan()->where('peran_wasit', 'Wasit Utama')->with('wasit.user')->firstOrFail();
+        $wasitTerkait = $penugasanUtama->wasit->user;
+        $assignedWasitIds = $suratTerbit->penugasan()->pluck('wasit_id')->all();
+        $wasitLain = User::where('role', 'wasit')
+            ->whereHas('wasit', fn ($q) => $q->whereNotIn('id', $assignedWasitIds))
+            ->firstOrFail();
+
+        // 1. Surat Tugas Terbit: Ketua, Manager, dan Wasit terkait dapat melihat preview (tanpa DASAR/MEMPERHATIKAN/UNTUK di HTML)
+        foreach ([$ketua, $manager, $wasitTerkait] as $actor) {
+            $this->actingAs($actor)->get("/surat-tugas/{$suratTerbit->id}")
+                ->assertOk()
+                ->assertSee('Preview Dokumen Surat Penugasan')
+                ->assertSee(route('surat-tugas.pdf.preview', $suratTerbit), false)
+                ->assertSee('Buka di Tab Baru')
+                ->assertSee('Download PDF')
+                ->assertDontSee('>DASAR<', false)
+                ->assertDontSee('>MEMPERHATIKAN<', false)
+                ->assertDontSee('>UNTUK<', false);
+
+            $res = $this->actingAs($actor)->get("/surat-tugas/{$suratTerbit->id}/pdf/preview")->assertOk();
+            $this->assertStringContainsString('application/pdf', (string) $res->headers->get('Content-Type'));
+            $this->assertStringContainsString('inline', (string) $res->headers->get('Content-Disposition'));
+        }
+
+        // Template PDF tetap memuat DASAR, MEMPERHATIKAN, dan UNTUK
+        $pdfHtml = view('pdf.surat-tugas', ['surat' => $suratTerbit->load(['pembuat', 'penugasan.wasit.user'])])->render();
+        $this->assertStringContainsString('DASAR', $pdfHtml);
+        $this->assertStringContainsString('MEMPERHATIKAN', $pdfHtml);
+        $this->assertStringContainsString('UNTUK', $pdfHtml);
+
+        // Wasit lain ditolak mengakses surat maupun preview PDF
+        $this->actingAs($wasitLain)->get("/surat-tugas/{$suratTerbit->id}")->assertForbidden();
+        $this->actingAs($wasitLain)->get("/surat-tugas/{$suratTerbit->id}/pdf/preview")->assertForbidden();
+
+        // 2. Surat Tugas belum terbit: preview tidak ditampilkan sebagai dokumen resmi
+        $suratDraft = SuratTugas::create([
+            'created_by' => $manager->id,
+            'nama_pertandingan' => 'Uji Draft Preview',
+            'tanggal_mulai' => now()->addDays(5)->toDateString(),
+            'tanggal_selesai' => now()->addDays(5)->toDateString(),
+            'tanggal_pembuatan' => now()->toDateString(),
+            'tempat_penugasan' => 'Lapangan Uji',
+            'tujuan_penugasan' => 'Uji Draft',
+            'status_surat' => 'Draft',
+        ]);
+        $this->actingAs($manager)->get("/surat-tugas/{$suratDraft->id}")
+            ->assertOk()
+            ->assertSee('Dokumen PDF belum tersedia.')
+            ->assertDontSee('<iframe', false);
+        $this->actingAs($manager)->get("/surat-tugas/{$suratDraft->id}/pdf/preview")->assertForbidden();
+
+        // 3. File surat tercatat di DB tetapi hilang di storage
+        $suratHilang = SuratTugas::create([
+            'created_by' => $manager->id,
+            'nomor_surat' => '999/ST-TEST/2026',
+            'nama_pertandingan' => 'Uji File Hilang',
+            'tanggal_mulai' => now()->toDateString(),
+            'tanggal_selesai' => now()->toDateString(),
+            'tanggal_pembuatan' => now()->toDateString(),
+            'tanggal_terbit' => now()->toDateString(),
+            'tempat_penugasan' => 'Lapangan Uji',
+            'tujuan_penugasan' => 'Uji File Hilang',
+            'file_surat' => 'surat_tugas/tidak-ada-file.pdf',
+            'status_surat' => 'Terbit',
+        ]);
+        $this->actingAs($manager)->get("/surat-tugas/{$suratHilang->id}")
+            ->assertOk()
+            ->assertSee('File dokumen PDF tidak ditemukan.')
+            ->assertDontSee('<iframe', false);
+        $this->actingAs($manager)->get("/surat-tugas/{$suratHilang->id}/pdf/preview")->assertNotFound();
+
+        // 4. Match Summary Terdokumentasi: Ketua, Manager, dan Wasit pemilik dapat melihat preview
+        $msTerdokumentasi = \App\Models\LaporanWasit::where('status_laporan', 'Terdokumentasi')
+            ->with('wasit.user')
+            ->firstOrFail();
+        $wasitPemilikMs = $msTerdokumentasi->wasit->user;
+        $wasitBukanPemilikMs = User::where('role', 'wasit')
+            ->where('id', '!=', $wasitPemilikMs->id)
+            ->firstOrFail();
+
+        foreach ([$ketua, $manager, $wasitPemilikMs] as $actor) {
+            $this->actingAs($actor)->get("/match-summary/{$msTerdokumentasi->id}")
+                ->assertOk()
+                ->assertSee('Preview Dokumen Match Summary')
+                ->assertSee(route('match-summary.pdf.preview', $msTerdokumentasi), false);
+
+            $res = $this->actingAs($actor)->get("/match-summary/{$msTerdokumentasi->id}/pdf/preview")->assertOk();
+            $this->assertStringContainsString('application/pdf', (string) $res->headers->get('Content-Type'));
+            $this->assertStringContainsString('inline', (string) $res->headers->get('Content-Disposition'));
+        }
+
+        // Wasit lain ditolak mengakses Match Summary & preview PDF-nya
+        $this->actingAs($wasitBukanPemilikMs)->get("/match-summary/{$msTerdokumentasi->id}")->assertForbidden();
+        $this->actingAs($wasitBukanPemilikMs)->get("/match-summary/{$msTerdokumentasi->id}/pdf/preview")->assertForbidden();
+
+        // 5. Match Summary berstatus Draft: dokumen PDF belum tersedia
+        $suratUntukDraftMs = SuratTugas::where('status_surat', 'Terbit')
+            ->whereHas('penugasan', fn ($q) => $q->where('peran_wasit', 'Wasit Utama')->doesntHave('laporanWasit'))
+            ->firstOrFail();
+        $penugasanKosong = $suratUntukDraftMs->penugasan()->where('peran_wasit', 'Wasit Utama')->firstOrFail();
+        $msDraft = \App\Models\LaporanWasit::create([
+            'penugasan_id' => $penugasanKosong->id,
+            'wasit_id' => $penugasanKosong->wasit_id,
+            'skor_babak_pertama_a' => 0,
+            'skor_babak_pertama_b' => 0,
+            'skor_babak_kedua_a' => 0,
+            'skor_babak_kedua_b' => 0,
+            'skor_akhir_a' => 0,
+            'skor_akhir_b' => 0,
+            'status_laporan' => 'Draft',
+        ]);
+        $this->actingAs($manager)->get("/match-summary/{$msDraft->id}")
+            ->assertOk()
+            ->assertSee('Dokumen PDF belum tersedia.')
+            ->assertDontSee('<iframe', false);
+        $this->actingAs($manager)->get("/match-summary/{$msDraft->id}/pdf/preview")->assertNotFound();
+    }
+
+    public function test_global_search_dan_dynamic_pagination_seluruh_modul_serta_otorisasi(): void
+    {
+        $manager = User::where('email', 'manager@awapsi.test')->firstOrFail();
+        $ketua = User::where('email', 'ketua@awapsi.test')->firstOrFail();
+        $wasit1 = User::where('email', 'wasit1@awapsi.test')->firstOrFail();
+        $wasit2 = User::where('email', 'wasit2@awapsi.test')->firstOrFail();
+
+        // Buat data tambahan agar total SuratTugas > 6 untuk menguji per_page=5, 10, 25, 50
+        for ($i = 1; $i <= 6; $i++) {
+            SuratTugas::create([
+                'created_by' => $manager->id,
+                'nomor_surat' => "80{$i}/ST-PAG/2026",
+                'nama_pertandingan' => "Turnamen Uji Pagination #{$i}",
+                'tanggal_mulai' => now()->addDays($i)->toDateString(),
+                'tanggal_selesai' => now()->addDays($i)->toDateString(),
+                'tanggal_pembuatan' => now()->toDateString(),
+                'tanggal_terbit' => now()->toDateString(),
+                'tempat_penugasan' => "Stadion Uji {$i}",
+                'tujuan_penugasan' => "Tujuan Uji {$i}",
+                'status_surat' => 'Terbit',
+            ]);
+        }
+
+        // Test A: Dynamic Pagination (5, 10, 25, 50) pada Arsip Surat
+        $totalSurat = SuratTugas::count();
+        $this->assertGreaterThan(6, $totalSurat);
+
+        $res5 = $this->actingAs($manager)->get('/arsip/surat?per_page=5')->assertOk();
+        $res5->assertSee('Showing')->assertSee((string) $totalSurat)->assertDontSee('Menampilkan 1');
+        $this->assertCount(5, $res5->viewData('suratList')->items());
+
+        $res10 = $this->actingAs($manager)->get('/arsip/surat?per_page=10')->assertOk();
+        $this->assertLessThanOrEqual(10, count($res10->viewData('suratList')->items()));
+
+        $res25 = $this->actingAs($manager)->get('/arsip/surat?per_page=25')->assertOk();
+        $this->assertCount(min(25, $totalSurat), $res25->viewData('suratList')->items());
+
+        $res50 = $this->actingAs($manager)->get('/arsip/surat?per_page=50')->assertOk();
+        $this->assertCount(min(50, $totalSurat), $res50->viewData('suratList')->items());
+
+        // Test B: Search Surat Penugasan berdasarkan nama pertandingan, nomor surat, wasit
+        $this->actingAs($manager)->get('/arsip/surat?q=Persib+Bandung+vs+Persija+Jakarta')
+            ->assertOk()
+            ->assertSee('Persib Bandung vs Persija Jakarta')
+            ->assertDontSee('Turnamen Uji Pagination #1');
+
+        $this->actingAs($manager)->get('/arsip/surat?q=801%2FST-PAG%2F2026')
+            ->assertOk()
+            ->assertSee('Turnamen Uji Pagination #1');
+
+        $this->actingAs($manager)->get('/surat-tugas?q=' . urlencode($wasit1->name))
+            ->assertOk()
+            ->assertDontSee('Rekap Beban Penugasan Wasit');
+
+        // Test C: Search Match Summary melalui relasi SuratTugas, nama tim, & wasit utama
+        $this->actingAs($manager)->get('/match-summary?q=Persib+Bandung+vs+Persija+Jakarta')
+            ->assertOk()
+            ->assertSee('Persib Bandung vs Persija Jakarta');
+
+        $this->actingAs($manager)->get('/arsip/match-summary?q=PSKC+Cimahi')
+            ->assertOk()
+            ->assertSee('Liga Askab PSSI Kab. Bandung Pekan 2');
+
+        $this->actingAs($manager)->get('/report/match-summary?q=' . urlencode($wasit1->name))
+            ->assertOk();
+
+        // Test D: Search Laporan Khusus berdasarkan pertandingan, jenis insiden, dan pelapor
+        $suratTerbit = SuratTugas::where('nomor_surat', '001/ST-WASIT/AWAPSI-KBD/XI/2026')->firstOrFail();
+        \App\Models\LaporanKhusus::create([
+            'user_id' => $wasit2->id,
+            'surat_tugas_id' => $suratTerbit->id,
+            'jenis_kejadian' => 'Kericuhan Suporter Khusus Uji',
+            'kronologi' => 'Uji pencarian laporan khusus.',
+            'tindakan' => 'Koordinasi keamanan.',
+            'tanggal_laporan' => now()->toDateString(),
+            'status_laporan' => 'Dilaporkan',
+        ]);
+
+        $this->actingAs($manager)->get('/laporan-khusus?q=Kericuhan+Suporter+Khusus+Uji')
+            ->assertOk()
+            ->assertSee('Kericuhan Suporter Khusus Uji');
+
+        $this->actingAs($manager)->get('/report/laporan-khusus?q=' . urlencode($wasit2->name))
+            ->assertOk()
+            ->assertSee('Kericuhan Suporter Khusus Uji');
+
+        // Test E: Integrasi Search + Filter + Pagination + Empty State
+        $this->actingAs($manager)->get('/arsip/surat?q=Turnamen+Uji+Pagination&status=Terbit&per_page=5&page=2')
+            ->assertOk()
+            ->assertSee('Turnamen Uji Pagination');
+
+        $this->actingAs($manager)->get('/arsip/surat?q=KataKunciYangPastiTidakAda12345')
+            ->assertOk()
+            ->assertSee('Tidak ada data yang sesuai dengan pencarian.');
+
+        // Test F: Authorization - Wasit1 tidak bisa mencari/melihat Laporan Khusus milik Wasit2
+        $resWasit1 = $this->actingAs($wasit1)->get('/laporan-khusus?q=Kericuhan+Suporter+Khusus+Uji')
+            ->assertOk()
+            ->assertSee('Tidak ada data yang sesuai dengan pencarian.');
+        $this->assertSame(0, $resWasit1->viewData('laporanList')->total());
+
+        // Halaman Wasit lainnya (Dashboard, Surat Saya, Riwayat, Data Wasit, Notifikasi, Report Penugasan, Verifikasi Ketua)
+        $this->actingAs($wasit1)->get('/dashboard?q=Liga&per_page=5')->assertOk();
+        $this->actingAs($wasit1)->get('/surat-tugas-saya?q=Liga&per_page=5')->assertOk();
+        $this->actingAs($wasit1)->get('/riwayat-penugasan?q=Liga&per_page=5')->assertOk();
+        $this->actingAs($manager)->get('/wasit?q=' . urlencode($wasit1->name) . '&per_page=5')->assertOk()->assertSee($wasit1->name);
+        $this->actingAs($manager)->get('/notifikasi?per_page=5')->assertOk();
+        $this->actingAs($manager)->get('/report/penugasan?q=Liga&per_page=5')->assertOk();
+        $this->actingAs($ketua)->get('/verifikasi?q=Liga&per_page=5')
+            ->assertOk()
+            ->assertDontSee('Keputusan Verifikasi Terbaru');
     }
 }

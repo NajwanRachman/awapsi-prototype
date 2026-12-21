@@ -12,19 +12,26 @@
 
 @section('content')
 <div class="space-y-5">
-    <form method="GET" action="{{ route('report.match-summary') }}" class="aw-panel p-4 flex flex-wrap gap-3 items-center">
-        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+    <x-table-toolbar
+        :action="route('report.match-summary')"
+        search-placeholder="Cari nama pertandingan, tim, wasit utama, atau nomor surat..."
+        :per-page="$perPage ?? 10"
+        submit-label="Filter"
+    >
+        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="aw-input min-h-[40px]">
         @if(!auth()->user()->isWasit())
-            <select name="wasit_id" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+            <select name="wasit_id" class="aw-input min-h-[40px]">
                 <option value="">Semua Wasit</option>
                 @foreach($wasitList as $w)
                     <option value="{{ $w->id }}" @selected(request('wasit_id') == $w->id)>{{ $w->user->name }}</option>
                 @endforeach
             </select>
         @endif
-        <button type="submit" class="px-4 py-2 rounded-lg bg-[#166534] text-white text-xs font-semibold cursor-pointer">Filter</button>
-        <a href="{{ route('report.match-summary.pdf', request()->query()) }}" class="px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold">Export PDF</a>
-    </form>
+
+        <x-slot:actions>
+            <a href="{{ route('report.match-summary.pdf', request()->query()) }}" class="btn-emerald min-h-[40px] inline-flex items-center">Export PDF</a>
+        </x-slot:actions>
+    </x-table-toolbar>
 
     <div class="aw-panel overflow-hidden">
         <div class="overflow-x-auto">
@@ -55,14 +62,13 @@
                             <td class="px-4 py-3"><x-status-badge :status="$l->status_laporan" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="p-6"><x-empty-state title="Data tidak ditemukan" /></td></tr>
+                        @php $hasFilterRpt2 = request()->filled('q') || request()->filled('tanggal') || request()->filled('wasit_id'); @endphp
+                        <tr><td colspan="4" class="p-6"><x-empty-state :title="$hasFilterRpt2 ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($laporanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$laporanList" />
     </div>
 </div>
 @endsection

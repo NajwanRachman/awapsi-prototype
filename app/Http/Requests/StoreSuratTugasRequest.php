@@ -15,8 +15,6 @@ class StoreSuratTugasRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'dasar' => ['nullable', 'string', 'max:2000'],
-            'memperhatikan' => ['required', 'string', 'max:2000'],
             'nama_pertandingan' => ['required', 'string', 'max:200'],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
@@ -34,7 +32,6 @@ class StoreSuratTugasRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'memperhatikan.required' => 'Poin Memperhatikan pada surat tugas wajib diisi.',
             'nama_pertandingan.required' => 'Nama pertandingan / kegiatan wajib diisi.',
             'tanggal_mulai.required' => 'Tanggal pertandingan dimulai wajib diisi.',
             'tanggal_selesai.required' => 'Tanggal pertandingan berakhir wajib diisi.',

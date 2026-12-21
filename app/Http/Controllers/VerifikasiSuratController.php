@@ -14,20 +14,27 @@ class VerifikasiSuratController extends Controller
 {
     public function __construct(private readonly SuratTugasService $service) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $suratMenunggu = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
-            ->where('status_surat', 'Diajukan')
-            ->latest()
-            ->paginate(10);
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
-        $riwayatVerifikasi = SuratTugas::with(['pembuat', 'verifikasi.verifikator'])
-            ->whereIn('status_surat', ['Disetujui', 'Perlu Revisi', 'Terbit'])
-            ->latest('updated_at')
-            ->take(10)
-            ->get();
+        $menungguQuery = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
+            ->where('status_surat', 'Diajukan');
 
-        return view('verifikasi.index', compact('suratMenunggu', 'riwayatVerifikasi'));
+        if ($search !== null) {
+            $menungguQuery->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('tujuan_penugasan', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhereHas('pembuat', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('penugasan.wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $suratMenunggu = $menungguQuery->latest()->paginate($perPage)->withQueryString();
+
+        return view('verifikasi.index', compact('suratMenunggu', 'perPage'));
     }
 
     public function show(SuratTugas $suratTugas): View

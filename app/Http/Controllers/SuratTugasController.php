@@ -32,20 +32,57 @@ class SuratTugasController extends Controller
             'Disetujui' => SuratTugas::where('status_surat', 'Disetujui')->count(),
         ];
 
-        $suratAktif = SuratTugas::with(['verifikasi' => fn ($q) => $q->latest('tanggal_verifikasi')])
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
+
+        $suratQuery = SuratTugas::with(['verifikasi' => fn ($q) => $q->latest('tanggal_verifikasi')])
             ->withCount('penugasan')
-            ->whereIn('status_surat', ['Perlu Revisi', 'Disetujui', 'Draft', 'Diajukan'])
+            ->whereIn('status_surat', ['Perlu Revisi', 'Disetujui', 'Draft', 'Diajukan']);
+
+        if ($status = $request->string('status')->trim()->value()) {
+            $suratQuery->where('status_surat', $status);
+        }
+
+        if ($search !== null) {
+            $suratQuery->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('nomor_surat', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhere('status_surat', 'like', "%{$search}%")
+                    ->orWhere('tanggal_mulai', 'like', "%{$search}%")
+                    ->orWhere('tanggal_selesai', 'like', "%{$search}%")
+                    ->orWhereHas('penugasan.wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $suratAktif = $suratQuery
             ->orderByRaw("CASE status_surat WHEN 'Perlu Revisi' THEN 1 WHEN 'Disetujui' THEN 2 WHEN 'Draft' THEN 3 WHEN 'Diajukan' THEN 4 ELSE 5 END")
             ->latest()
-            ->get();
+            ->paginate($perPage)
+            ->withQueryString();
 
-        $rekapBebanWasit = Wasit::with(['user', 'penugasan.suratTugas'])
+        $rekapSearch = $this->resolveSearch($request, 'wq');
+        $rekapPerPage = $this->resolvePerPage($request, 10, 'rekap_per_page');
+
+        $rekapQuery = Wasit::with(['user', 'penugasan.suratTugas'])
             ->join('users', 'wasit.user_id', '=', 'users.id')
             ->where('users.status_akun', 'aktif')
             ->orderBy('users.name', 'asc')
-            ->select('wasit.*')
-            ->get()
-            ->map(function (Wasit $w) {
+            ->select('wasit.*');
+
+        if ($rekapSearch !== null) {
+            $rekapQuery->where(function ($q) use ($rekapSearch) {
+                $q->where('users.name', 'like', "%{$rekapSearch}%")
+                    ->orWhere('wasit.nomor_lisensi', 'like', "%{$rekapSearch}%")
+                    ->orWhere('wasit.jenjang', 'like', "%{$rekapSearch}%")
+                    ->orWhere('wasit.status_ketersediaan', 'like', "%{$rekapSearch}%");
+            });
+        }
+
+        $rekapBebanWasit = $rekapQuery
+            ->paginate($rekapPerPage, ['*'], 'rekap_page')
+            ->withQueryString()
+            ->through(function (Wasit $w) {
                 $terbit = $w->penugasan->filter(fn ($p) => $p->suratTugas?->status_surat === 'Terbit');
 
                 return [
@@ -58,22 +95,44 @@ class SuratTugasController extends Controller
                 ];
             });
 
-        return view('surat_tugas.index', compact('pipelineCounts', 'suratAktif', 'rekapBebanWasit'));
+        return view('surat_tugas.index', compact(
+            'pipelineCounts',
+            'suratAktif',
+            'rekapBebanWasit',
+            'perPage',
+            'rekapPerPage'
+        ));
     }
 
     public function saya(Request $request): View
     {
         $wasit = $request->user()->wasit;
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
-        $suratList = $wasit
-            ? SuratTugas::with(['penugasan' => fn ($q) => $q->where('wasit_id', $wasit->id)])
-                ->where('status_surat', 'Terbit')
-                ->whereHas('penugasan', fn ($q) => $q->where('wasit_id', $wasit->id))
-                ->latest('tanggal_terbit')
-                ->paginate(10)
-            : SuratTugas::whereRaw('1 = 0')->paginate(10);
+        if (! $wasit) {
+            $suratList = SuratTugas::whereRaw('1 = 0')->paginate($perPage)->withQueryString();
 
-        return view('surat_tugas.index', compact('suratList'));
+            return view('surat_tugas.index', compact('suratList', 'perPage'));
+        }
+
+        $query = SuratTugas::with(['penugasan' => fn ($q) => $q->where('wasit_id', $wasit->id)])
+            ->where('status_surat', 'Terbit')
+            ->whereHas('penugasan', fn ($q) => $q->where('wasit_id', $wasit->id));
+
+        if ($search !== null) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('nomor_surat', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhere('tanggal_mulai', 'like', "%{$search}%")
+                    ->orWhere('tanggal_selesai', 'like', "%{$search}%");
+            });
+        }
+
+        $suratList = $query->latest('tanggal_terbit')->paginate($perPage)->withQueryString();
+
+        return view('surat_tugas.index', compact('suratList', 'perPage'));
     }
 
     public function cekKetersediaan(Request $request): JsonResponse
@@ -132,8 +191,8 @@ class SuratTugasController extends Controller
         $surat = DB::transaction(function () use ($validated, $request, $tujuanOtomatis) {
             $surat = SuratTugas::create([
                 'created_by' => $request->user()->id,
-                'dasar' => $validated['dasar'] ?? null,
-                'memperhatikan' => $validated['memperhatikan'],
+                'dasar' => SuratTugas::DEFAULT_DASAR,
+                'memperhatikan' => SuratTugas::DEFAULT_MEMPERHATIKAN,
                 'nama_pertandingan' => $validated['nama_pertandingan'],
                 'tanggal_mulai' => $validated['tanggal_mulai'],
                 'tanggal_selesai' => $validated['tanggal_selesai'],
@@ -217,8 +276,8 @@ class SuratTugasController extends Controller
 
         DB::transaction(function () use ($validated, $suratTugas, $tujuanOtomatis) {
             $suratTugas->update([
-                'dasar' => $validated['dasar'] ?? null,
-                'memperhatikan' => $validated['memperhatikan'],
+                'dasar' => SuratTugas::DEFAULT_DASAR,
+                'memperhatikan' => SuratTugas::DEFAULT_MEMPERHATIKAN,
                 'nama_pertandingan' => $validated['nama_pertandingan'],
                 'tanggal_mulai' => $validated['tanggal_mulai'],
                 'tanggal_selesai' => $validated['tanggal_selesai'],
@@ -269,7 +328,7 @@ class SuratTugasController extends Controller
         Gate::authorize('download', $suratTugas);
 
         if ($suratTugas->file_surat && Storage::disk('public')->exists($suratTugas->file_surat)) {
-            $filename = str_replace(['/', '\\'], '-', $suratTugas->nomor_surat ?? "surat-tugas-{$suratTugas->id}") . '.pdf';
+            $filename = $this->buildPdfFilename($suratTugas);
             return Storage::disk('public')->download($suratTugas->file_surat, $filename);
         }
 
@@ -279,9 +338,40 @@ class SuratTugasController extends Controller
         ]);
 
         $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');
-        $filename = str_replace(['/', '\\'], '-', $surat->nomor_surat ?? "surat-tugas-{$surat->id}") . '.pdf';
 
-        return $pdf->download($filename);
+        return $pdf->download($this->buildPdfFilename($surat));
+    }
+
+    public function previewPdf(SuratTugas $suratTugas): Response
+    {
+        Gate::authorize('download', $suratTugas);
+
+        $filename = $this->buildPdfFilename($suratTugas);
+
+        if ($suratTugas->file_surat) {
+            if (! Storage::disk('public')->exists($suratTugas->file_surat)) {
+                abort(404, 'File dokumen PDF tidak ditemukan.');
+            }
+
+            return response()->file(Storage::disk('public')->path($suratTugas->file_surat), [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $filename . '"',
+            ]);
+        }
+
+        $surat = $suratTugas->load([
+            'pembuat',
+            'penugasan.wasit.user',
+        ]);
+
+        $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');
+
+        return $pdf->stream($filename);
+    }
+
+    private function buildPdfFilename(SuratTugas $surat): string
+    {
+        return str_replace(['/', '\\'], '-', $surat->nomor_surat ?? "surat-tugas-{$surat->id}") . '.pdf';
     }
 
     public function destroy(SuratTugas $suratTugas): RedirectResponse

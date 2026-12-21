@@ -105,13 +105,45 @@ class DashboardController extends Controller
 
         // Dashboard Wasit
         $wasit = $user->wasit;
-        $penugasanSaya = $wasit
-            ? Penugasan::with(['suratTugas', 'laporanWasit'])
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
+
+        if ($wasit) {
+            $baseQuery = Penugasan::with(['suratTugas', 'laporanWasit'])
                 ->where('wasit_id', $wasit->id)
-                ->whereHas('suratTugas', fn ($q) => $q->where('status_surat', 'Terbit'))
-                ->latest()
-                ->get()
-            : collect();
+                ->whereHas('suratTugas', fn ($q) => $q->where('status_surat', 'Terbit'));
+
+            $allPenugasan = (clone $baseQuery)->get();
+            $stats = [
+                'total_penugasan' => $allPenugasan->count(),
+                'terlaksana' => $allPenugasan->filter(fn ($p) => $p->laporanWasit?->status_laporan === 'Terdokumentasi')->count(),
+                'perlu_revisi' => $allPenugasan->filter(fn ($p) => $p->laporanWasit?->status_laporan === 'Perlu Revisi')->count(),
+                'belum_lapor' => $allPenugasan->filter(fn ($p) => $p->laporanWasit === null || $p->laporanWasit->status_laporan === 'Draft')->count(),
+            ];
+
+            if ($search !== null) {
+                $baseQuery->where(function ($q) use ($search) {
+                    $q->where('peran_wasit', 'like', "%{$search}%")
+                        ->orWhereHas('suratTugas', function ($sq) use ($search) {
+                            $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                                ->orWhere('nomor_surat', 'like', "%{$search}%")
+                                ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                                ->orWhere('tanggal_mulai', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('laporanWasit', fn ($lq) => $lq->where('status_laporan', 'like', "%{$search}%"));
+                });
+            }
+
+            $penugasanSaya = $baseQuery->latest()->paginate($perPage)->withQueryString();
+        } else {
+            $stats = [
+                'total_penugasan' => 0,
+                'terlaksana' => 0,
+                'perlu_revisi' => 0,
+                'belum_lapor' => 0,
+            ];
+            $penugasanSaya = Penugasan::whereRaw('1 = 0')->paginate($perPage)->withQueryString();
+        }
 
         $laporanKhususSaya = LaporanKhusus::with(['suratTugas'])
             ->where('user_id', $user->id)
@@ -119,13 +151,6 @@ class DashboardController extends Controller
             ->take(4)
             ->get();
 
-        $stats = [
-            'total_penugasan' => $penugasanSaya->count(),
-            'terlaksana' => $penugasanSaya->filter(fn ($p) => $p->laporanWasit?->status_laporan === 'Terdokumentasi')->count(),
-            'perlu_revisi' => $penugasanSaya->filter(fn ($p) => $p->laporanWasit?->status_laporan === 'Perlu Revisi')->count(),
-            'belum_lapor' => $penugasanSaya->filter(fn ($p) => $p->laporanWasit === null || $p->laporanWasit->status_laporan === 'Draft')->count(),
-        ];
-
-        return view('dashboard.index', compact('wasit', 'stats', 'penugasanSaya', 'laporanKhususSaya'));
+        return view('dashboard.index', compact('wasit', 'stats', 'penugasanSaya', 'laporanKhususSaya', 'perPage'));
     }
 }

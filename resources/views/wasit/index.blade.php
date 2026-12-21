@@ -17,29 +17,28 @@
         @endcan
     </div>
 
-    <form method="GET" action="{{ route('wasit.index') }}" class="aw-panel p-3.5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
-        <input type="text" name="q" value="{{ request('q') }}" placeholder="Nama, email, atau nomor lisensi..." class="aw-input">
-        <select name="jenjang" class="aw-input">
+    <x-table-toolbar
+        :action="route('wasit.index')"
+        search-placeholder="Cari nama wasit, email, atau nomor lisensi..."
+        :per-page="$perPage ?? 10"
+    >
+        <select name="jenjang" class="aw-input min-h-[40px]">
             <option value="">Semua Jenjang</option>
             <option value="C1" @selected(request('jenjang') === 'C1')>C1 (Nasional)</option>
             <option value="C2" @selected(request('jenjang') === 'C2')>C2 (Provinsi)</option>
             <option value="C3" @selected(request('jenjang') === 'C3')>C3 (Kabupaten)</option>
         </select>
-        <select name="ketersediaan" class="aw-input">
+        <select name="ketersediaan" class="aw-input min-h-[40px]">
             <option value="">Semua Ketersediaan</option>
             <option value="tersedia" @selected(request('ketersediaan') === 'tersedia')>Tersedia</option>
             <option value="berhalangan" @selected(request('ketersediaan') === 'berhalangan')>Berhalangan</option>
         </select>
-        <select name="status_akun" class="aw-input">
+        <select name="status_akun" class="aw-input min-h-[40px]">
             <option value="">Semua Status Akun</option>
             <option value="aktif" @selected(request('status_akun') === 'aktif')>Aktif</option>
             <option value="nonaktif" @selected(request('status_akun') === 'nonaktif')>Nonaktif</option>
         </select>
-        <div class="flex gap-2">
-            <button type="submit" class="btn-primary flex-1">Filter</button>
-            <a href="{{ route('wasit.index') }}" class="btn-secondary">Reset</a>
-        </div>
-    </form>
+    </x-table-toolbar>
 
     <div class="aw-panel overflow-hidden">
         <div class="overflow-x-auto">
@@ -75,16 +74,15 @@
                             </td>
                         </tr>
                     @empty
+                        @php $hasFilterWasit = request()->filled('q') || request()->filled('jenjang') || request()->filled('ketersediaan') || request()->filled('status_akun'); @endphp
                         <tr>
-                            <td colspan="7"><x-empty-state title="Data wasit tidak ditemukan" description="Ubah filter pencarian untuk melihat data lainnya." /></td>
+                            <td colspan="7"><x-empty-state :title="$hasFilterWasit ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterWasit ? 'Ubah filter pencarian untuk melihat data lainnya.' : 'Belum ada data wasit terdaftar.'" /></td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($wasitList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $wasitList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$wasitList" />
     </div>
 </div>
 @endsection

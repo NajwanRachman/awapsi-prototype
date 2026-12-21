@@ -26,21 +26,6 @@
         </div>
     </div>
 
-    @if($suratTugas->dasar || $suratTugas->memperhatikan)
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs bg-[#F8FAF8] p-4 rounded border border-[#E2E8F0]">
-            @if($suratTugas->dasar)
-                <div><span class="font-bold text-[#64748B] block mb-1">DASAR</span><p class="text-[#172B21] whitespace-pre-line">{{ $suratTugas->dasar }}</p></div>
-            @endif
-            @if($suratTugas->memperhatikan)
-                <div><span class="font-bold text-[#64748B] block mb-1">MEMPERHATIKAN</span><p class="text-[#172B21] whitespace-pre-line">{{ $suratTugas->memperhatikan }}</p></div>
-            @endif
-            <div class="md:col-span-2 pt-2 border-t border-[#E2E8F0]">
-                <span class="font-bold text-[#64748B] block mb-1">UNTUK</span>
-                <p class="text-[#172B21] whitespace-pre-line">{{ $suratTugas->tujuan_penugasan }}</p>
-            </div>
-        </div>
-    @endif
-
     <div class="overflow-x-auto border border-[#E2E8F0] rounded">
         <table class="aw-table">
             <thead>

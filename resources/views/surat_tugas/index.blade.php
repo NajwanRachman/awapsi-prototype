@@ -33,11 +33,23 @@
             </div>
         </div>
 
+        <x-table-toolbar
+            :action="route('surat-tugas.index')"
+            search-placeholder="Cari nama pertandingan, nomor surat, lokasi, atau wasit..."
+            :per-page="$perPage ?? 10"
+        >
+            <select name="status" class="aw-input min-h-[40px]">
+                <option value="">Semua Status</option>
+                @foreach(['Draft', 'Diajukan', 'Perlu Revisi', 'Disetujui'] as $st)
+                    <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
+                @endforeach
+            </select>
+        </x-table-toolbar>
+
         {{-- Register Dokumen Dalam Proses --}}
         <div class="aw-panel overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
                 <h2 class="text-sm font-bold text-[#172B21]">Surat Penugasan Dalam Proses</h2>
-                <span class="text-xs text-[#64748B] tabular-nums">{{ $suratAktif->count() }} dokumen</span>
             </div>
             <div class="overflow-x-auto">
                 <table class="aw-table">
@@ -86,50 +98,23 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6"><x-empty-state title="Tidak ada surat dalam proses" description="Semua surat tugas sudah diterbitkan. Lihat riwayat di Arsip Surat." /></td></tr>
+                            @php $hasFilterSurat = request()->filled('q') || request()->filled('status'); @endphp
+                            <tr><td colspan="6"><x-empty-state :title="$hasFilterSurat ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterSurat ? 'Ubah kata kunci atau filter status untuk melihat surat lainnya.' : 'Semua surat tugas sudah diterbitkan atau belum ada pengajuan baru.'" /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
-
-        {{-- Rekap Beban Penugasan Wasit --}}
-        <div class="aw-panel overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
-                <h2 class="text-sm font-bold text-[#172B21]">Rekap Beban Penugasan Wasit</h2>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="aw-table">
-                    <thead>
-                        <tr>
-                            <th>Nama Wasit</th>
-                            <th>Jenjang</th>
-                            <th>Ketersediaan</th>
-                            <th class="text-center">Wasit Utama</th>
-                            <th class="text-center">Asisten Wasit</th>
-                            <th class="text-center">Cadangan</th>
-                            <th class="text-center">Total Terbit</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($rekapBebanWasit as $row)
-                            <tr>
-                                <td class="font-semibold text-[#172B21]">{{ $row['wasit']->user->name }}</td>
-                                <td class="whitespace-nowrap"><x-status-badge :status="$row['wasit']->jenjang" /></td>
-                                <td class="whitespace-nowrap"><x-status-badge :status="$row['wasit']->status_ketersediaan" /></td>
-                                <td class="text-center tabular-nums">{{ $row['wasit_utama'] }}</td>
-                                <td class="text-center tabular-nums">{{ $row['asisten'] }}</td>
-                                <td class="text-center tabular-nums">{{ $row['cadangan'] }}</td>
-                                <td class="text-center tabular-nums font-bold text-[#166534]">{{ $row['total_terbit'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <x-pagination-footer :paginator="$suratAktif" />
         </div>
     @endcan
 
     @can('wasit-only')
+        <x-table-toolbar
+            :action="route('surat-tugas.saya')"
+            search-placeholder="Cari nama pertandingan, nomor surat, atau lokasi..."
+            :per-page="$perPage ?? 10"
+        />
+
         <div class="aw-panel overflow-hidden">
             <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
                 <h2 class="text-sm font-bold text-[#172B21]">Daftar Surat Tugas Resmi</h2>
@@ -148,7 +133,7 @@
                     <tbody>
                         @forelse($suratList as $surat)
                             <tr>
-                                <td class="font-mono font-bold text-[#172B21] whitespace-nowrap">{{ $surat->nomor_surat }}</td>
+                                <td class="font-mono font-normal text-[#172B21] whitespace-nowrap">{{ $surat->nomor_surat }}</td>
                                 <td>
                                     <div class="font-semibold text-[#172B21]">{{ $surat->nama_pertandingan ?? '-' }}</div>
                                     <div class="text-xs text-[#64748B]">{{ $surat->tempat_penugasan }}</div>
@@ -166,15 +151,13 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5"><x-empty-state title="Belum ada surat tugas" description="Anda belum memiliki surat tugas resmi berstatus Terbit." /></td>
+                                <td colspan="5"><x-empty-state :title="request()->filled('q') ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="request()->filled('q') ? 'Ubah kata kunci pencarian untuk melihat surat tugas Anda.' : 'Anda belum memiliki surat tugas resmi berstatus Terbit.'" /></td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            @if($suratList->hasPages())
-                <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $suratList->links() }}</div>
-            @endif
+            <x-pagination-footer :paginator="$suratList" />
         </div>
     @endcan
 </div>

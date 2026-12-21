@@ -39,39 +39,66 @@
             </div>
         </div>
 
-        {{-- Skor & Perangkat Wasit dalam 1 Baris Tabel Definisi --}}
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs bg-[#F8FAF8] p-4 rounded border border-[#E2E8F0]">
-            <div>
-                <span class="text-[#64748B] block">Skor Akhir</span>
-                <span class="text-lg font-bold text-[#166534] font-mono">{{ $laporan->skor_akhir_a }} - {{ $laporan->skor_akhir_b }}</span>
+        {{-- Skor & Perangkat Wasit --}}
+        <div class="rounded-lg bg-[#F8FAF8] border border-[#E2E8F0] p-4 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center text-center sm:text-left pb-3 border-b border-[#E2E8F0]">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-[#64748B] block">Tim A (Tuan Rumah)</span>
+                    <span class="text-sm font-bold text-[#172B21]">{{ $laporan->nama_tim_a_tampil }}</span>
+                </div>
+                <div class="text-center">
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-[#64748B] block">Skor Akhir</span>
+                    <span class="text-2xl font-extrabold text-[#166534] font-mono">{{ $laporan->skor_akhir_a }} - {{ $laporan->skor_akhir_b }}</span>
+                    <span class="block text-[11px] text-[#64748B] font-mono mt-0.5">
+                        Babak 1: {{ $laporan->skor_babak_pertama_a }}-{{ $laporan->skor_babak_pertama_b }} | Babak 2: {{ $laporan->skor_babak_kedua_a }}-{{ $laporan->skor_babak_kedua_b }}
+                    </span>
+                </div>
+                <div class="sm:text-right">
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-[#64748B] block">Tim B (Tamu)</span>
+                    <span class="text-sm font-bold text-[#172B21]">{{ $laporan->nama_tim_b_tampil }}</span>
+                </div>
             </div>
-            <div>
-                <span class="text-[#64748B] block">Babak 1 / Babak 2</span>
-                <span class="font-semibold text-[#172B21] font-mono">{{ $laporan->skor_babak_pertama_a }}-{{ $laporan->skor_babak_pertama_b }} / {{ $laporan->skor_babak_kedua_a }}-{{ $laporan->skor_babak_kedua_b }}</span>
-            </div>
-            <div>
-                <span class="text-[#64748B] block">Tambahan Waktu</span>
-                <span class="font-semibold text-[#172B21] font-mono">+{{ $laporan->tambahan_waktu_babak_1 }}' / +{{ $laporan->tambahan_waktu_babak_2 }}'</span>
-            </div>
-            <div>
-                <span class="text-[#64748B] block">Wasit Utama</span>
-                <span class="font-semibold text-[#172B21]">{{ $laporan->wasit->user->name }}</span>
-            </div>
-            <div>
-                <span class="text-[#64748B] block">Asisten Wasit 1</span>
-                <span class="font-semibold text-[#172B21]">{{ $laporan->asisten_wasit_1 ?? '-' }}</span>
-            </div>
-            <div>
-                <span class="text-[#64748B] block">Asisten Wasit 2</span>
-                <span class="font-semibold text-[#172B21]">{{ $laporan->asisten_wasit_2 ?? '-' }}</span>
-            </div>
-            <div>
-                <span class="text-[#64748B] block">Wasit Pengganti</span>
-                <span class="font-semibold text-[#172B21]">{{ $laporan->wasit_pengganti ?? '-' }}</span>
-            </div>
-            <div>
-                <span class="text-[#64748B] block">Nomor Surat Tugas</span>
-                <span class="font-mono font-semibold text-[#172B21]">{{ $laporan->penugasan->suratTugas->nomor_surat ?? '-' }}</span>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div>
+                    <span class="text-[#64748B] block">Tambahan Waktu</span>
+                    <span class="font-semibold text-[#172B21] font-mono">+{{ $laporan->tambahan_waktu_babak_1 }}' / +{{ $laporan->tambahan_waktu_babak_2 }}'</span>
+                </div>
+                <div>
+                    <span class="text-[#64748B] block">Nomor Surat Tugas</span>
+                    <span class="font-mono font-semibold text-[#172B21]">{{ $laporan->penugasan->suratTugas->nomor_surat ?? '-' }}</span>
+                </div>
+                @if(!empty($daftarPerangkat))
+                    @foreach($daftarPerangkat as $perangkat)
+                        <div>
+                            <span class="text-[#64748B] block">{{ $perangkat['peran'] }}</span>
+                            <span class="font-semibold text-[#172B21]">{{ $perangkat['nama'] }}</span>
+                        </div>
+                    @endforeach
+                @else
+                    <div>
+                        <span class="text-[#64748B] block">Wasit Utama</span>
+                        <span class="font-semibold text-[#172B21]">{{ $laporan->wasit->user->name }}</span>
+                    </div>
+                    @if($laporan->asisten_wasit_1)
+                        <div>
+                            <span class="text-[#64748B] block">Asisten Wasit 1</span>
+                            <span class="font-semibold text-[#172B21]">{{ $laporan->asisten_wasit_1 }}</span>
+                        </div>
+                    @endif
+                    @if($laporan->asisten_wasit_2)
+                        <div>
+                            <span class="text-[#64748B] block">Asisten Wasit 2</span>
+                            <span class="font-semibold text-[#172B21]">{{ $laporan->asisten_wasit_2 }}</span>
+                        </div>
+                    @endif
+                    @if($laporan->wasit_pengganti)
+                        <div>
+                            <span class="text-[#64748B] block">Wasit Cadangan</span>
+                            <span class="font-semibold text-[#172B21]">{{ $laporan->wasit_pengganti }}</span>
+                        </div>
+                    @endif
+                @endif
             </div>
         </div>
 
@@ -188,5 +215,17 @@
             @endif
         </div>
     </div>
+    @php
+        $msPdfAvailable = in_array($laporan->status_laporan, ['Terkirim', 'Terdokumentasi'], true);
+    @endphp
+
+    <x-pdf-preview
+        title="Preview Dokumen Match Summary"
+        :subtitle="'Referensi: ' . $laporan->nomor_referensi"
+        :available="$msPdfAvailable"
+        :unavailable-message="'Match Summary masih berstatus ' . $laporan->status_laporan . '. Pratinjau dokumen PDF tersedia setelah laporan dikirim atau terdokumentasi.'"
+        :preview-url="$msPdfAvailable ? route('match-summary.pdf.preview', $laporan) : null"
+        :download-url="$msPdfAvailable ? route('match-summary.pdf', $laporan) : null"
+    />
 </div>
 @endsection

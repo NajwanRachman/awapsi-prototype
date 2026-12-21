@@ -10,26 +10,26 @@
 
 @section('content')
 <div class="space-y-4">
-    <form method="GET" action="{{ route('arsip.match-summary') }}" class="aw-panel p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-        <input type="text" name="nomor" value="{{ request('nomor') }}" placeholder="Nomor surat tugas..." class="aw-input">
-        <select name="status" class="aw-input">
+    <x-table-toolbar
+        :action="route('arsip.match-summary')"
+        search-placeholder="Cari nama pertandingan, tim, wasit utama, atau nomor surat..."
+        :per-page="$perPage ?? 10"
+    >
+        <input type="text" name="nomor" value="{{ request('nomor') }}" placeholder="Nomor surat tugas..." class="aw-input min-h-[40px]">
+        <select name="status" class="aw-input min-h-[40px]">
             <option value="">Semua Status</option>
             @foreach(['Draft', 'Terkirim', 'Perlu Revisi', 'Terdokumentasi'] as $st)
                 <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
             @endforeach
         </select>
-        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="aw-input">
-        <select name="wasit_id" class="aw-input">
+        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="aw-input min-h-[40px]">
+        <select name="wasit_id" class="aw-input min-h-[40px]">
             <option value="">Semua Wasit</option>
             @foreach($wasitList as $w)
                 <option value="{{ $w->id }}" @selected(request('wasit_id') == $w->id)>{{ $w->user->name }}</option>
             @endforeach
         </select>
-        <div class="flex gap-2">
-            <button type="submit" class="btn-primary flex-1">Filter</button>
-            <a href="{{ route('arsip.match-summary') }}" class="btn-secondary">Reset</a>
-        </div>
-    </form>
+    </x-table-toolbar>
 
     <div class="aw-panel overflow-hidden">
         <div class="overflow-x-auto">
@@ -63,14 +63,13 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6"><x-empty-state title="Arsip tidak ditemukan" description="Tidak ada arsip Match Summary yang sesuai." /></td></tr>
+                        @php $hasFilterArsipMs = request()->filled('q') || request()->filled('nomor') || request()->filled('status') || request()->filled('tanggal') || request()->filled('wasit_id'); @endphp
+                        <tr><td colspan="6"><x-empty-state :title="$hasFilterArsipMs ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterArsipMs ? 'Tidak ada arsip Match Summary yang sesuai dengan filter.' : 'Belum ada arsip Match Summary yang tersimpan.'" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($laporanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$laporanList" />
     </div>
 </div>
 @endsection

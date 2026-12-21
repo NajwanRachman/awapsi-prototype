@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SuratTugas extends Model
 {
+    public const DEFAULT_DASAR = 'AWAPSI / PSSI Kabupaten Bandung merupakan organisasi yang berwenang mengelola penugasan perangkat pertandingan sepakbola di Kabupaten Bandung guna meningkatkan prestasi dan tata kelola administrasi yang berkualitas.';
+
+    public const DEFAULT_MEMPERHATIKAN = "1. Statuta PSSI Edisi Tahun 2025.\n2. Peraturan Organisasi PSSI Edisi Tahun 2025.";
+
     protected $table = 'surat_tugas';
 
     protected $fillable = [

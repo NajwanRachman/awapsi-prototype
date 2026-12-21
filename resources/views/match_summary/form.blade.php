@@ -36,6 +36,17 @@
 @endphp
 
 <div class="max-w-5xl space-y-5">
+    @if($errors->any())
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs text-rose-800">
+            <div class="font-bold mb-1">Periksa kembali isian Match Summary:</div>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if($laporan && $laporan->status_laporan === 'Perlu Revisi' && $laporan->catatan_revisi)
         <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs text-rose-800">
             <div class="font-bold mb-1">Catatan Revisi Manager:</div>
@@ -44,8 +55,8 @@
     @endif
 
     {{-- A. Informasi Pertandingan (Otomatis dari Surat Penugasan) --}}
-    <div class="aw-panel p-5 ">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-[#172B21] mb-2">A. Informasi Pertandingan</div>
+    <div class="aw-panel p-5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#172B21] mb-3">A. Informasi Pertandingan</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
                 <span class="text-[#64748B] block">Nomor Surat Tugas</span>
@@ -66,7 +77,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ $laporan ? route('match-summary.update', $laporan) : route('match-summary.store') }}" enctype="multipart/form-data" class="space-y-6 aw-panel p-6">
+    <form method="POST" action="{{ $laporan ? route('match-summary.update', $laporan) : route('match-summary.store') }}" enctype="multipart/form-data" class="space-y-6 aw-panel p-5 sm:p-6">
         @csrf
         @if($laporan)
             @method('PUT')
@@ -74,78 +85,146 @@
             <input type="hidden" name="penugasan_id" value="{{ $penugasan->id }}">
         @endif
 
-        {{-- Perangkat Wasit Pertandingan (Diisi Wasit Utama) --}}
+        {{-- Perangkat Pertandingan (Otomatis dari Surat Penugasan) --}}
         <div class="pb-5 border-b border-[#E2E8F0]">
-            <h3 class="text-sm font-bold text-[#172B21] mb-1">Perangkat Pertandingan</h3>
-            <p class="text-xs text-[#64748B] mb-3">Wasit Utama mengisi nama Asisten Wasit 1, Asisten Wasit 2, dan Wasit Pengganti yang bertugas.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
                 <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Wasit Utama (Pelapor)</label>
-                    <input type="text" value="{{ auth()->user()->name }}" readonly class="aw-input bg-[#F8FAF8] text-[#64748B] cursor-not-allowed">
+                    <h3 class="text-sm font-bold text-[#172B21]">Perangkat Pertandingan</h3>
+                    <p class="text-xs text-[#64748B]">Diambil otomatis dari Surat Penugasan terkait dan tidak dapat diubah manual.</p>
                 </div>
-                <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Asisten Wasit 1 *</label>
-                    <input type="text" name="asisten_wasit_1" value="{{ old('asisten_wasit_1', $laporan->asisten_wasit_1 ?? ($perangkatDefault['asisten_wasit_1'] ?? '')) }}" required placeholder="Nama Asisten Wasit 1" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Asisten Wasit 2 *</label>
-                    <input type="text" name="asisten_wasit_2" value="{{ old('asisten_wasit_2', $laporan->asisten_wasit_2 ?? ($perangkatDefault['asisten_wasit_2'] ?? '')) }}" required placeholder="Nama Asisten Wasit 2" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Wasit Pengganti (Cadangan)</label>
-                    <input type="text" name="wasit_pengganti" value="{{ old('wasit_pengganti', $laporan->wasit_pengganti ?? ($perangkatDefault['wasit_pengganti'] ?? '')) }}" placeholder="Nama Wasit Pengganti" class="aw-input">
-                </div>
+                <span class="inline-flex items-center self-start sm:self-auto px-2.5 py-1 rounded-md bg-[#DCFCE7] text-[#166534] text-[11px] font-semibold">
+                    Data Surat Tugas
+                </span>
             </div>
+
+            @if(!empty($daftarPerangkat))
+                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    @foreach($daftarPerangkat as $perangkat)
+                        <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAF8] px-3.5 py-2.5">
+                            <dt class="text-[#64748B] font-medium">{{ $perangkat['peran'] }}</dt>
+                            <dd class="mt-0.5 font-bold text-[#172B21] break-words">{{ $perangkat['nama'] }}</dd>
+                            @if(!empty($perangkat['nomor_lisensi']))
+                                <dd class="mt-0.5 text-[11px] font-mono text-[#64748B]">Lisensi: {{ $perangkat['nomor_lisensi'] }}</dd>
+                            @endif
+                        </div>
+                    @endforeach
+                </dl>
+            @else
+                <p class="text-xs text-[#64748B] bg-[#F8FAF8] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5">
+                    Belum ada perangkat pertandingan yang tercatat pada Surat Penugasan ini.
+                </p>
+            @endif
         </div>
 
         {{-- B. Hasil Pertandingan --}}
-        <div>
-            <h3 class="text-sm font-bold text-[#172B21] mb-1">B. Hasil Pertandingan</h3>
-            <p class="text-xs text-[#64748B] mb-4">Skor akhir tim tuan rumah dan tim tamu wajib diisi. Informasi pencetak gol bersifat opsional.</p>
+        @php
+            $golB1A = (int) old('skor_babak_pertama_a', $laporan->skor_babak_pertama_a ?? 0);
+            $golB2A = (int) old('skor_babak_kedua_a', $laporan->skor_babak_kedua_a ?? 0);
+            $golB1B = (int) old('skor_babak_pertama_b', $laporan->skor_babak_pertama_b ?? 0);
+            $golB2B = (int) old('skor_babak_kedua_b', $laporan->skor_babak_kedua_b ?? 0);
+            $skorAkhirA = $golB1A + $golB2A;
+            $skorAkhirB = $golB1B + $golB2B;
+            $valTimA = old('nama_tim_a', $timALabel);
+            $valTimB = old('nama_tim_b', $timBLabel);
+        @endphp
+        <div class="space-y-5">
+            <div>
+                <h3 class="text-sm font-bold text-[#172B21]">B. Hasil Pertandingan</h3>
+                <p class="text-xs text-[#64748B] mt-0.5">Isi nama tim serta jumlah gol pada Babak 1 dan Babak 2. Skor akhir dihitung otomatis oleh sistem.</p>
+            </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs mb-4">
-                <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Nama Tim Tuan Rumah</label>
-                    <input type="text" name="nama_tim_a" value="{{ old('nama_tim_a', $timALabel) }}" class="aw-input" placeholder="Nama Tim Tuan Rumah">
+            {{-- Papan Skor Otomatis (Read-only Live Preview) --}}
+            <div class="rounded-xl border border-[#166534]/20 bg-[#F8FAF8] px-4 py-4 sm:px-6">
+                <div class="text-center text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-2">
+                    Skor Akhir Otomatis (Babak 1 + Babak 2)
                 </div>
-                <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Nama Tim Tamu</label>
-                    <input type="text" name="nama_tim_b" value="{{ old('nama_tim_b', $timBLabel) }}" class="aw-input" placeholder="Nama Tim Tamu">
+                <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 text-center">
+                    <div class="sm:text-right">
+                        <span id="preview-nama-tim-a" class="text-sm font-bold text-[#172B21] break-words">{{ $valTimA ?: 'Tim A' }}</span>
+                    </div>
+                    <div class="inline-flex items-center justify-center gap-3 px-4 py-1.5 rounded-lg bg-white border border-[#E2E8F0] mx-auto">
+                        <span id="preview-skor-a" class="text-2xl font-extrabold font-mono text-[#166534]">{{ $skorAkhirA }}</span>
+                        <span class="text-base font-bold text-[#64748B]">-</span>
+                        <span id="preview-skor-b" class="text-2xl font-extrabold font-mono text-[#166534]">{{ $skorAkhirB }}</span>
+                    </div>
+                    <div class="sm:text-left">
+                        <span id="preview-nama-tim-b" class="text-sm font-bold text-[#172B21] break-words">{{ $valTimB ?: 'Tim B' }}</span>
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            {{-- Pemisahan Section Tim A dan Tim B --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {{-- Section Tim A --}}
+                <section aria-labelledby="heading-tim-a" class="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+                        <div>
+                            <h4 id="heading-tim-a" class="text-sm font-bold text-[#172B21]">Tim A (Tuan Rumah)</h4>
+                            <p class="text-[11px] text-[#64748B]">Identitas dan perolehan gol per babak</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-[10px] uppercase tracking-wider font-semibold text-[#64748B]">Total Gol</span>
+                            <span id="total-tim-a" class="text-lg font-extrabold font-mono text-[#166534]">{{ $skorAkhirA }}</span>
+                        </div>
+                    </div>
+
+                    <div class="text-xs">
+                        <label for="nama_tim_a" class="block font-semibold text-[#172B21] mb-1">Nama Tim A</label>
+                        <input type="text" id="nama_tim_a" name="nama_tim_a" value="{{ $valTimA }}" class="aw-input min-h-[40px]" placeholder="Nama Tim Tuan Rumah">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="rounded-lg bg-[#F8FAF8] border border-[#E2E8F0] p-3">
+                            <label for="skor_babak_pertama_a" class="block font-semibold text-[#172B21] mb-1.5">Gol Babak 1 *</label>
+                            <input type="number" id="skor_babak_pertama_a" name="skor_babak_pertama_a" min="0" max="50" step="1" value="{{ $golB1A }}" required class="aw-input font-mono font-bold text-base min-h-[44px]">
+                        </div>
+                        <div class="rounded-lg bg-[#F8FAF8] border border-[#E2E8F0] p-3">
+                            <label for="skor_babak_kedua_a" class="block font-semibold text-[#172B21] mb-1.5">Gol Babak 2 *</label>
+                            <input type="number" id="skor_babak_kedua_a" name="skor_babak_kedua_a" min="0" max="50" step="1" value="{{ $golB2A }}" required class="aw-input font-mono font-bold text-base min-h-[44px]">
+                        </div>
+                    </div>
+                </section>
+
+                {{-- Section Tim B --}}
+                <section aria-labelledby="heading-tim-b" class="rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+                        <div>
+                            <h4 id="heading-tim-b" class="text-sm font-bold text-[#172B21]">Tim B (Tamu)</h4>
+                            <p class="text-[11px] text-[#64748B]">Identitas dan perolehan gol per babak</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-[10px] uppercase tracking-wider font-semibold text-[#64748B]">Total Gol</span>
+                            <span id="total-tim-b" class="text-lg font-extrabold font-mono text-[#166534]">{{ $skorAkhirB }}</span>
+                        </div>
+                    </div>
+
+                    <div class="text-xs">
+                        <label for="nama_tim_b" class="block font-semibold text-[#172B21] mb-1">Nama Tim B</label>
+                        <input type="text" id="nama_tim_b" name="nama_tim_b" value="{{ $valTimB }}" class="aw-input min-h-[40px]" placeholder="Nama Tim Tamu">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="rounded-lg bg-[#F8FAF8] border border-[#E2E8F0] p-3">
+                            <label for="skor_babak_pertama_b" class="block font-semibold text-[#172B21] mb-1.5">Gol Babak 1 *</label>
+                            <input type="number" id="skor_babak_pertama_b" name="skor_babak_pertama_b" min="0" max="50" step="1" value="{{ $golB1B }}" required class="aw-input font-mono font-bold text-base min-h-[44px]">
+                        </div>
+                        <div class="rounded-lg bg-[#F8FAF8] border border-[#E2E8F0] p-3">
+                            <label for="skor_babak_kedua_b" class="block font-semibold text-[#172B21] mb-1.5">Gol Babak 2 *</label>
+                            <input type="number" id="skor_babak_kedua_b" name="skor_babak_kedua_b" min="0" max="50" step="1" value="{{ $golB2B }}" required class="aw-input font-mono font-bold text-base min-h-[44px]">
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            {{-- Tambahan Waktu per Babak --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-1">
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $timALabel }} *</label>
-                    <input type="number" min="0" name="skor_akhir_a" value="{{ old('skor_akhir_a', $laporan->skor_akhir_a ?? 0) }}" required class="aw-input font-bold text-base">
+                    <label for="tambahan_waktu_babak_1" class="block font-semibold text-[#64748B] mb-1">Tambahan Waktu Babak 1 (Menit)</label>
+                    <input type="number" id="tambahan_waktu_babak_1" min="0" max="30" name="tambahan_waktu_babak_1" value="{{ old('tambahan_waktu_babak_1', $laporan->tambahan_waktu_babak_1 ?? 0) }}" class="aw-input min-h-[40px]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-[#172B21] mb-1">Skor Akhir {{ $timBLabel }} *</label>
-                    <input type="number" min="0" name="skor_akhir_b" value="{{ old('skor_akhir_b', $laporan->skor_akhir_b ?? 0) }}" required class="aw-input font-bold text-base">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 (Tim A)</label>
-                    <input type="number" min="0" name="skor_babak_pertama_a" value="{{ old('skor_babak_pertama_a', $laporan->skor_babak_pertama_a ?? 0) }}" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 1 (Tim B)</label>
-                    <input type="number" min="0" name="skor_babak_pertama_b" value="{{ old('skor_babak_pertama_b', $laporan->skor_babak_pertama_b ?? 0) }}" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 (Tim A)</label>
-                    <input type="number" min="0" name="skor_babak_kedua_a" value="{{ old('skor_babak_kedua_a', $laporan->skor_babak_kedua_a ?? 0) }}" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Babak 2 (Tim B)</label>
-                    <input type="number" min="0" name="skor_babak_kedua_b" value="{{ old('skor_babak_kedua_b', $laporan->skor_babak_kedua_b ?? 0) }}" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Tambahan Waktu B1 (Menit)</label>
-                    <input type="number" min="0" name="tambahan_waktu_babak_1" value="{{ old('tambahan_waktu_babak_1', $laporan->tambahan_waktu_babak_1 ?? 0) }}" class="aw-input">
-                </div>
-                <div>
-                    <label class="block font-semibold text-[#64748B] mb-1">Tambahan Waktu B2 (Menit)</label>
-                    <input type="number" min="0" name="tambahan_waktu_babak_2" value="{{ old('tambahan_waktu_babak_2', $laporan->tambahan_waktu_babak_2 ?? 0) }}" class="aw-input">
+                    <label for="tambahan_waktu_babak_2" class="block font-semibold text-[#64748B] mb-1">Tambahan Waktu Babak 2 (Menit)</label>
+                    <input type="number" id="tambahan_waktu_babak_2" min="0" max="30" name="tambahan_waktu_babak_2" value="{{ old('tambahan_waktu_babak_2', $laporan->tambahan_waktu_babak_2 ?? 0) }}" class="aw-input min-h-[40px]">
                 </div>
             </div>
         </div>
@@ -443,6 +522,60 @@
         document.body.appendChild(form);
         form.submit();
     }
+
+    (function initLiveScore() {
+        const b1A = document.getElementById('skor_babak_pertama_a');
+        const b2A = document.getElementById('skor_babak_kedua_a');
+        const b1B = document.getElementById('skor_babak_pertama_b');
+        const b2B = document.getElementById('skor_babak_kedua_b');
+        const namaA = document.getElementById('nama_tim_a');
+        const namaB = document.getElementById('nama_tim_b');
+
+        const previewSkorA = document.getElementById('preview-skor-a');
+        const previewSkorB = document.getElementById('preview-skor-b');
+        const totalTimA = document.getElementById('total-tim-a');
+        const totalTimB = document.getElementById('total-tim-b');
+        const previewNamaA = document.getElementById('preview-nama-tim-a');
+        const previewNamaB = document.getElementById('preview-nama-tim-b');
+
+        function toNonNegativeInt(el) {
+            if (!el) return 0;
+            const parsed = parseInt(el.value, 10);
+            return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+        }
+
+        function updateScoreDisplay() {
+            const totalA = toNonNegativeInt(b1A) + toNonNegativeInt(b2A);
+            const totalB = toNonNegativeInt(b1B) + toNonNegativeInt(b2B);
+
+            if (previewSkorA) previewSkorA.textContent = totalA;
+            if (totalTimA) totalTimA.textContent = totalA;
+            if (previewSkorB) previewSkorB.textContent = totalB;
+            if (totalTimB) totalTimB.textContent = totalB;
+        }
+
+        function updateTeamNames() {
+            if (previewNamaA && namaA) {
+                previewNamaA.textContent = namaA.value.trim() || 'Tim A';
+            }
+            if (previewNamaB && namaB) {
+                previewNamaB.textContent = namaB.value.trim() || 'Tim B';
+            }
+        }
+
+        [b1A, b2A, b1B, b2B].forEach((input) => {
+            if (input) {
+                input.addEventListener('input', updateScoreDisplay);
+                input.addEventListener('change', updateScoreDisplay);
+            }
+        });
+
+        if (namaA) namaA.addEventListener('input', updateTeamNames);
+        if (namaB) namaB.addEventListener('input', updateTeamNames);
+
+        updateScoreDisplay();
+        updateTeamNames();
+    })();
 </script>
 @endpush
 @endsection

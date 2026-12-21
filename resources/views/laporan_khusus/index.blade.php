@@ -19,6 +19,19 @@
         @endcan
     </div>
 
+    <x-table-toolbar
+        :action="route('laporan-khusus.index')"
+        search-placeholder="Cari nama pertandingan, jenis insiden, atau pelapor..."
+        :per-page="$perPage ?? 10"
+    >
+        <select name="status" class="aw-input min-h-[40px]">
+            <option value="">Semua Status</option>
+            @foreach(['Dilaporkan', 'Ditinjau', 'Selesai'] as $st)
+                <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
+            @endforeach
+        </select>
+    </x-table-toolbar>
+
     <div class="bg-white rounded-xl border border-[#E2E8F0]  overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
@@ -45,14 +58,13 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="p-6"><x-empty-state title="Belum ada laporan khusus" description="Belum ada kejadian khusus yang dilaporkan." /></td></tr>
+                        @php $hasFilterLk = request()->filled('q') || request()->filled('status'); @endphp
+                        <tr><td colspan="6" class="p-6"><x-empty-state :title="$hasFilterLk ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterLk ? 'Ubah kata kunci atau filter status.' : 'Belum ada kejadian khusus yang dilaporkan.'" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($laporanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$laporanList" />
     </div>
 </div>
 @endsection

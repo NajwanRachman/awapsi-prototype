@@ -52,6 +52,7 @@ Route::middleware(['auth', 'role:ketua,manager,wasit'])->group(function () {
     Route::get('/surat-tugas-saya', [SuratTugasController::class, 'saya'])->middleware('role:wasit')->name('surat-tugas.saya');
     Route::get('/surat-tugas/{suratTugas}', [SuratTugasController::class, 'show'])->name('surat-tugas.show');
     Route::get('/surat-tugas/{suratTugas}/pdf', [SuratTugasController::class, 'downloadPdf'])->name('surat-tugas.pdf');
+    Route::get('/surat-tugas/{suratTugas}/pdf/preview', [SuratTugasController::class, 'previewPdf'])->name('surat-tugas.pdf.preview');
 
     // Verifikasi Surat oleh Ketua
     Route::middleware('role:ketua')->prefix('verifikasi')->name('verifikasi.')->group(function () {
@@ -70,6 +71,7 @@ Route::middleware(['auth', 'role:ketua,manager,wasit'])->group(function () {
         Route::put('/{matchSummary}', [MatchSummaryController::class, 'update'])->middleware('role:wasit')->name('update');
         Route::post('/{matchSummary}/review', [MatchSummaryController::class, 'review'])->middleware('role:manager')->name('review');
         Route::get('/{matchSummary}/pdf', [MatchSummaryController::class, 'downloadPdf'])->name('pdf');
+        Route::get('/{matchSummary}/pdf/preview', [MatchSummaryController::class, 'previewPdf'])->name('pdf.preview');
         Route::get('/foto/{foto}', [MatchSummaryController::class, 'lihatFoto'])->name('foto.show');
         Route::delete('/foto/{foto}', [MatchSummaryController::class, 'hapusFoto'])->middleware('role:wasit')->name('foto.destroy');
     });

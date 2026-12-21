@@ -11,16 +11,18 @@
 @section('content')
 <div class="space-y-4">
     @can('ketua-or-manager')
-        <form method="GET" action="{{ route('match-summary.index') }}" class="aw-panel p-3.5 flex flex-wrap gap-2.5 items-center">
-            <select name="status" class="aw-input w-auto">
+        <x-table-toolbar
+            :action="route('match-summary.index')"
+            search-placeholder="Cari nama pertandingan, tim, wasit utama, atau lokasi..."
+            :per-page="$perPage ?? 10"
+        >
+            <select name="status" class="aw-input min-h-[40px]">
                 <option value="">Semua Status</option>
                 @foreach(['Draft', 'Terkirim', 'Perlu Revisi', 'Terdokumentasi'] as $st)
                     <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="btn-primary">Filter</button>
-            <a href="{{ route('match-summary.index') }}" class="btn-secondary">Reset</a>
-        </form>
+        </x-table-toolbar>
 
         <div class="aw-panel overflow-hidden">
             <div class="overflow-x-auto">
@@ -52,18 +54,30 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5"><x-empty-state title="Belum ada Match Summary" description="Belum ada laporan hasil pertandingan yang masuk." /></td></tr>
+                            @php $hasFilterMs = request()->filled('q') || request()->filled('status'); @endphp
+                            <tr><td colspan="5"><x-empty-state :title="$hasFilterMs ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterMs ? 'Ubah kata kunci atau filter status.' : 'Belum ada laporan hasil pertandingan yang masuk.'" /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            @if($laporanList->hasPages())
-                <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
-            @endif
+            <x-pagination-footer :paginator="$laporanList" />
         </div>
     @endcan
 
     @can('wasit-only')
+        <x-table-toolbar
+            :action="route('match-summary.index')"
+            search-placeholder="Cari nama pertandingan, tim, nomor surat, atau lokasi..."
+            :per-page="$perPage ?? 10"
+        >
+            <select name="status" class="aw-input min-h-[40px]">
+                <option value="">Semua Status</option>
+                @foreach(['Belum dibuat', 'Draft', 'Terkirim', 'Perlu Revisi', 'Terdokumentasi'] as $st)
+                    <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
+                @endforeach
+            </select>
+        </x-table-toolbar>
+
         <div class="aw-panel overflow-hidden">
             <div class="px-5 py-3.5 border-b border-[#E2E8F0]">
                 <h2 class="text-sm font-bold text-[#172B21]">Penugasan Wasit Utama</h2>
@@ -104,14 +118,13 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5"><x-empty-state title="Belum ada penugasan" description="Anda belum memiliki penugasan sebagai Wasit Utama." /></td></tr>
+                            @php $hasFilterPenugasan = request()->filled('q') || request()->filled('status'); @endphp
+                            <tr><td colspan="5"><x-empty-state :title="$hasFilterPenugasan ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" :description="$hasFilterPenugasan ? 'Ubah kata kunci atau filter status.' : 'Anda belum memiliki penugasan sebagai Wasit Utama.'" /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            @if($penugasanList->hasPages())
-                <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $penugasanList->links() }}</div>
-            @endif
+            <x-pagination-footer :paginator="$penugasanList" />
         </div>
     @endcan
 </div>

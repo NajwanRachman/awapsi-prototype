@@ -10,18 +10,26 @@
 
 @section('content')
 <div class="space-y-4">
-    @if(!auth()->user()->isWasit())
-        <form method="GET" action="{{ route('riwayat-penugasan.index') }}" class="aw-panel p-3.5 flex flex-wrap gap-2.5 items-center">
-            <select name="wasit_id" class="aw-input w-auto">
+    <x-table-toolbar
+        :action="route('riwayat-penugasan.index')"
+        search-placeholder="Cari nama pertandingan, nomor surat, wasit, atau peran..."
+        :per-page="$perPage ?? 10"
+    >
+        @if(!auth()->user()->isWasit())
+            <select name="wasit_id" class="aw-input min-h-[40px]">
                 <option value="">Semua Wasit</option>
                 @foreach($wasitList as $w)
                     <option value="{{ $w->id }}" @selected(request('wasit_id') == $w->id)>{{ $w->user->name }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="btn-primary">Filter</button>
-            <a href="{{ route('riwayat-penugasan.index') }}" class="btn-secondary">Reset</a>
-        </form>
-    @endif
+        @endif
+        <select name="status" class="aw-input min-h-[40px]">
+            <option value="">Semua Status Surat</option>
+            @foreach(['Draft', 'Diajukan', 'Perlu Revisi', 'Disetujui', 'Terbit'] as $st)
+                <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
+            @endforeach
+        </select>
+    </x-table-toolbar>
 
     <div class="aw-panel overflow-hidden">
         <div class="px-5 py-3 border-b border-[#E2E8F0] bg-[#F8FAF8] text-xs text-[#64748B]">
@@ -56,14 +64,13 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6"><x-empty-state title="Belum ada riwayat penugasan" /></td></tr>
+                        @php $hasFilterRiwayat = request()->filled('q') || request()->filled('wasit_id') || request()->filled('status'); @endphp
+                        <tr><td colspan="6"><x-empty-state :title="$hasFilterRiwayat ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($riwayatList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $riwayatList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$riwayatList" />
     </div>
 </div>
 @endsection

@@ -41,9 +41,10 @@ class WasitController extends Controller
             $query->whereHas('user', fn ($uq) => $uq->where('status_akun', $statusAkun));
         }
 
-        $wasitList = $query->orderBy('jenjang')->paginate(10)->withQueryString();
+        $perPage = $this->resolvePerPage($request);
+        $wasitList = $query->orderBy('jenjang')->paginate($perPage)->withQueryString();
 
-        return view('wasit.index', compact('wasitList'));
+        return view('wasit.index', compact('wasitList', 'perPage'));
     }
 
     public function create(): View

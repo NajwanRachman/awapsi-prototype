@@ -18,6 +18,8 @@ class LaporanKhususController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $perPage = $this->resolvePerPage($request);
+        $search = $this->resolveSearch($request);
 
         $query = LaporanKhusus::with(['pelapor', 'suratTugas', 'lampiran']);
 
@@ -33,9 +35,25 @@ class LaporanKhususController extends Controller
             $query->where('jenis_kejadian', 'like', "%{$jenis}%");
         }
 
-        $laporanList = $query->latest('tanggal_laporan')->paginate(10)->withQueryString();
+        if ($search !== null) {
+            $query->where(function ($q) use ($search) {
+                $q->where('jenis_kejadian', 'like', "%{$search}%")
+                    ->orWhere('kronologi', 'like', "%{$search}%")
+                    ->orWhere('tindakan', 'like', "%{$search}%")
+                    ->orWhere('status_laporan', 'like', "%{$search}%")
+                    ->orWhere('tanggal_laporan', 'like', "%{$search}%")
+                    ->orWhereHas('pelapor', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%");
+                    });
+            });
+        }
 
-        return view('laporan_khusus.index', compact('laporanList'));
+        $laporanList = $query->latest('tanggal_laporan')->paginate($perPage)->withQueryString();
+
+        return view('laporan_khusus.index', compact('laporanList', 'perPage'));
     }
 
     public function create(Request $request): View

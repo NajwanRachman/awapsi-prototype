@@ -51,17 +51,6 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold text-[#172B21] mb-1">Dasar</label>
-                    <textarea name="dasar" rows="3" class="aw-input text-xs">{{ old('dasar', $suratTugas->dasar) }}</textarea>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#172B21] mb-1">Memperhatikan *</label>
-                    <textarea name="memperhatikan" rows="3" required class="aw-input text-xs">{{ old('memperhatikan', $suratTugas->memperhatikan) }}</textarea>
-                </div>
-            </div>
-
             <div class="border-t border-[#E2E8F0] pt-5 space-y-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-bold text-[#172B21]">Daftar Penugasan Wasit (A–Z)</h3>
@@ -89,7 +78,7 @@
                             </div>
                             <div class="md:col-span-4">
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Peran *</label>
-                                <select name="penugasan[{{ $idx }}][peran_wasit]" onchange="updatePreviewUntuk()" required class="peran-select aw-input text-xs py-2">
+                                <select name="penugasan[{{ $idx }}][peran_wasit]" required class="peran-select aw-input text-xs py-2">
                                     @foreach(['Wasit Utama', 'Asisten Wasit 1', 'Asisten Wasit 2', 'Wasit Cadangan'] as $peran)
                                         <option value="{{ $peran }}" @selected(($row['peran_wasit'] ?? '') === $peran)>{{ $peran }}</option>
                                     @endforeach
@@ -101,11 +90,6 @@
                         </div>
                     @endforeach
                 </div>
-            </div>
-
-            <div class="rounded-xl border border-[#E2E8F0] bg-[#F8FAF8] p-4 text-xs space-y-1.5">
-                <div class="font-bold text-[#172B21] uppercase tracking-wider text-[11px]">Pratinjau Bagian UNTUK (Di-generate Otomatis)</div>
-                <div id="preview-untuk" class="text-[#172B21] whitespace-pre-line leading-relaxed"></div>
             </div>
 
             <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2.5 pt-4 border-t border-[#E2E8F0]">
@@ -123,14 +107,10 @@
     let cachedWasit = [];
     const tglMulaiInput = document.getElementById('tanggal_mulai');
     const tglSelesaiInput = document.getElementById('tanggal_selesai');
-    const namaPtgInput = document.getElementById('nama_pertandingan');
-    const tempatInput = document.getElementById('tempat_penugasan');
-    const previewUntuk = document.getElementById('preview-untuk');
 
     async function muatKetersediaanWasit() {
         const mulai = tglMulaiInput.value;
         const selesai = tglSelesaiInput.value;
-        updatePreviewUntuk();
         if (!mulai || !selesai || selesai < mulai) return;
 
         const url = `{{ route('surat-tugas.cek-ketersediaan') }}?tanggal_mulai=${encodeURIComponent(mulai)}&tanggal_selesai=${encodeURIComponent(selesai)}&ignore_surat_id={{ $suratTugas->id }}`;
@@ -157,31 +137,9 @@
         });
     }
 
-    function updatePreviewUntuk() {
-        const peranEls = Array.from(document.querySelectorAll('.peran-select')).map(el => el.value);
-        const adaWasit = peranEls.some(p => p === 'Wasit Utama' || p === 'Wasit Cadangan');
-        const adaAsisten = peranEls.some(p => p === 'Asisten Wasit 1' || p === 'Asisten Wasit 2');
-        const sebutan = (adaWasit && adaAsisten) ? 'Wasit dan Asisten Wasit' : (adaAsisten ? 'Asisten Wasit' : 'Wasit');
-
-        const nama = namaPtgInput.value || '[Nama Pertandingan]';
-        const tempat = tempatInput.value || '[Tempat Penugasan]';
-        const mulai = tglMulaiInput.value || '[Tanggal Mulai]';
-        const selesai = tglSelesaiInput.value || '[Tanggal Selesai]';
-        const rentang = (mulai === selesai) ? mulai : `${mulai} – ${selesai}`;
-
-        previewUntuk.textContent =
-            `1. Bertugas sebagai ${sebutan} pada ${nama} pada tanggal ${rentang} di ${tempat}.\n` +
-            `2. Petugas diwajibkan hadir di venue paling lambat 2 (dua) jam sebelum pertandingan dimulai.\n` +
-            `3. Melaksanakan tugas dengan penuh rasa tanggung jawab dan berkoordinasi dalam tugasnya.\n` +
-            `4. Surat tugas ini berlaku sejak ditetapkan hingga berakhirnya kegiatan.`;
-    }
-
     [tglMulaiInput, tglSelesaiInput].forEach(el => el.addEventListener('change', muatKetersediaanWasit));
-    [namaPtgInput, tempatInput].forEach(el => el.addEventListener('input', updatePreviewUntuk));
     if (tglMulaiInput.value && tglSelesaiInput.value) {
         muatKetersediaanWasit();
-    } else {
-        updatePreviewUntuk();
     }
 
     function tambahBaris() {
@@ -193,13 +151,11 @@
         });
         container.appendChild(template);
         rowIdx++;
-        updatePreviewUntuk();
     }
     function hapusBaris(btn) {
         const rows = document.querySelectorAll('.penugasan-row');
         if (rows.length > 1) {
             btn.closest('.penugasan-row').remove();
-            updatePreviewUntuk();
         }
     }
 </script>

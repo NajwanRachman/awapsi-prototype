@@ -37,20 +37,16 @@
     </div>
 
     <table class="struktur">
-        @if($surat->dasar)
-            <tr>
-                <td class="label">DASAR</td>
-                <td class="colon">:</td>
-                <td>{!! nl2br(e($surat->dasar)) !!}</td>
-            </tr>
-        @endif
-        @if($surat->memperhatikan)
-            <tr>
-                <td class="label">MEMPERHATIKAN</td>
-                <td class="colon">:</td>
-                <td>{!! nl2br(e($surat->memperhatikan)) !!}</td>
-            </tr>
-        @endif
+        <tr>
+            <td class="label">DASAR</td>
+            <td class="colon">:</td>
+            <td>{!! nl2br(e($surat->dasar ?: \App\Models\SuratTugas::DEFAULT_DASAR)) !!}</td>
+        </tr>
+        <tr>
+            <td class="label">MEMPERHATIKAN</td>
+            <td class="colon">:</td>
+            <td>{!! nl2br(e($surat->memperhatikan ?: \App\Models\SuratTugas::DEFAULT_MEMPERHATIKAN)) !!}</td>
+        </tr>
         <tr>
             <td class="label">MEMBERI TUGAS KEPADA</td>
             <td class="colon">:</td>

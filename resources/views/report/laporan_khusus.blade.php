@@ -12,15 +12,20 @@
 
 @section('content')
 <div class="space-y-5">
-    <form method="GET" action="{{ route('report.laporan-khusus') }}" class="bg-white p-4 rounded-xl border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
-        <input type="text" name="jenis" value="{{ request('jenis') }}" placeholder="Jenis kejadian..." class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
-        <input type="text" name="nama_wasit" value="{{ request('nama_wasit') }}" placeholder="Nama pelapor / wasit..." class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
-        <div class="flex gap-2">
-            <button type="submit" class="flex-1 px-3 py-2 rounded-lg bg-[#166534] text-white text-xs font-semibold cursor-pointer">Filter</button>
-            <a href="{{ route('report.laporan-khusus.pdf', request()->query()) }}" class="px-3 py-2 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold">Export PDF</a>
-        </div>
-    </form>
+    <x-table-toolbar
+        :action="route('report.laporan-khusus')"
+        search-placeholder="Cari nama pertandingan, jenis insiden, atau pelapor..."
+        :per-page="$perPage ?? 10"
+        submit-label="Filter"
+    >
+        <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="aw-input min-h-[40px]">
+        <input type="text" name="jenis" value="{{ request('jenis') }}" placeholder="Jenis kejadian..." class="aw-input min-h-[40px]">
+        <input type="text" name="nama_wasit" value="{{ request('nama_wasit') }}" placeholder="Nama pelapor / wasit..." class="aw-input min-h-[40px]">
+
+        <x-slot:actions>
+            <a href="{{ route('report.laporan-khusus.pdf', request()->query()) }}" class="btn-emerald min-h-[40px] inline-flex items-center">Export PDF</a>
+        </x-slot:actions>
+    </x-table-toolbar>
 
     <div class="bg-white rounded-xl border border-[#E2E8F0]  overflow-hidden">
         <div class="overflow-x-auto">
@@ -44,14 +49,13 @@
                             <td class="px-4 py-3"><x-status-badge :status="$lk->status_laporan" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="p-6"><x-empty-state title="Data tidak ditemukan" /></td></tr>
+                        @php $hasFilterRpt3 = request()->filled('q') || request()->filled('tanggal') || request()->filled('jenis') || request()->filled('nama_wasit'); @endphp
+                        <tr><td colspan="5" class="p-6"><x-empty-state :title="$hasFilterRpt3 ? 'Tidak ada data yang sesuai dengan pencarian.' : 'Belum ada data yang tersedia.'" /></td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($laporanList->hasPages())
-            <div class="px-4 py-3 border-t border-[#E2E8F0]">{{ $laporanList->links() }}</div>
-        @endif
+        <x-pagination-footer :paginator="$laporanList" />
     </div>
 </div>
 @endsection

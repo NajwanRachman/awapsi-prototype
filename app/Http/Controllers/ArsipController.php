@@ -15,6 +15,18 @@ class ArsipController extends Controller
     {
         $query = SuratTugas::with(['pembuat', 'penugasan.wasit.user']);
 
+        if ($search = $this->resolveSearch($request)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_pertandingan', 'like', "%{$search}%")
+                    ->orWhere('nomor_surat', 'like', "%{$search}%")
+                    ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                    ->orWhere('status_surat', 'like', "%{$search}%")
+                    ->orWhere('tanggal_mulai', 'like', "%{$search}%")
+                    ->orWhere('tanggal_selesai', 'like', "%{$search}%")
+                    ->orWhereHas('penugasan.wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
         if ($status = $request->string('status')->trim()->value()) {
             $query->where('status_surat', $status);
         }
@@ -28,9 +40,7 @@ class ArsipController extends Controller
             $query->where('nomor_surat', 'like', "%{$nomor}%");
         }
 
-        $perPage = in_array((int) $request->input('per_page', 10), [5, 10, 15, 25], true)
-            ? (int) $request->input('per_page', 10)
-            : 10;
+        $perPage = $this->resolvePerPage($request);
 
         $suratList = $query->latest()->paginate($perPage)->withQueryString();
         $wasitList = Wasit::with('user')->get();
@@ -41,6 +51,21 @@ class ArsipController extends Controller
     public function matchSummary(Request $request): View
     {
         $query = LaporanWasit::with(['wasit.user', 'penugasan.suratTugas']);
+
+        if ($search = $this->resolveSearch($request)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_tim_a', 'like', "%{$search}%")
+                    ->orWhere('nama_tim_b', 'like', "%{$search}%")
+                    ->orWhere('status_laporan', 'like', "%{$search}%")
+                    ->orWhereHas('wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('penugasan.suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                            ->orWhere('tanggal_mulai', 'like', "%{$search}%");
+                    });
+            });
+        }
 
         if ($status = $request->string('status')->trim()->value()) {
             $query->where('status_laporan', $status);
@@ -55,10 +80,11 @@ class ArsipController extends Controller
             $query->whereHas('penugasan.suratTugas', fn ($q) => $q->where('nomor_surat', 'like', "%{$nomor}%"));
         }
 
-        $laporanList = $query->latest()->paginate(10)->withQueryString();
+        $perPage = $this->resolvePerPage($request);
+        $laporanList = $query->latest()->paginate($perPage)->withQueryString();
         $wasitList = Wasit::with('user')->get();
 
-        return view('arsip.match_summary', compact('laporanList', 'wasitList'));
+        return view('arsip.match_summary', compact('laporanList', 'wasitList', 'perPage'));
     }
 
     public function riwayatPenugasan(Request $request): View
@@ -72,9 +98,29 @@ class ArsipController extends Controller
             $query->where('wasit_id', $wasitId);
         }
 
-        $riwayatList = $query->latest()->paginate(15)->withQueryString();
+        if ($status = $request->string('status')->trim()->value()) {
+            $query->whereHas('suratTugas', fn ($sq) => $sq->where('status_surat', $status));
+        }
+
+        if ($search = $this->resolveSearch($request)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('peran_wasit', 'like', "%{$search}%")
+                    ->orWhereHas('wasit.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('suratTugas', function ($sq) use ($search) {
+                        $sq->where('nama_pertandingan', 'like', "%{$search}%")
+                            ->orWhere('nomor_surat', 'like', "%{$search}%")
+                            ->orWhere('tempat_penugasan', 'like', "%{$search}%")
+                            ->orWhere('status_surat', 'like', "%{$search}%")
+                            ->orWhere('tanggal_mulai', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('laporanWasit', fn ($lq) => $lq->where('status_laporan', 'like', "%{$search}%"));
+            });
+        }
+
+        $perPage = $this->resolvePerPage($request);
+        $riwayatList = $query->latest()->paginate($perPage)->withQueryString();
         $wasitList = $user->isWasit() ? collect() : Wasit::with('user')->get();
 
-        return view('arsip.riwayat_penugasan', compact('riwayatList', 'wasitList'));
+        return view('arsip.riwayat_penugasan', compact('riwayatList', 'wasitList', 'perPage'));
     }
 }
