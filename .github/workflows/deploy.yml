@@ -42,7 +42,12 @@ jobs:
           DB_DATABASE: ${{ secrets.DB_DATABASE }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-        run: php artisan migrate --force if [ "${{ inputs.run_seeder }}" = "true" ]; then echo "Menjalankan seeder..." php artisan db:seed --force fi
+        run: |
+          php artisan migrate --force
+          if [ "${{ inputs.run_seeder }}" = "true" ]; then
+            echo "Menjalankan seeder..."
+            php artisan db:seed --force
+          fi
 
       - name: Build frontend assets
         run: |
