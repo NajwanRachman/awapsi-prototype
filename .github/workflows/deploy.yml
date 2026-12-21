@@ -47,6 +47,6 @@ jobs:
         run: wasmer publish --token ${{ secrets.WASMER_TOKEN }}
         
       - name: Deploy app to Wasmer
-          run: |
-            rm wasmer.toml
-            wasmer deploy --non-interactive --token ${{ secrets.WASMER_TOKEN }}
+        run: |
+          rm wasmer.toml
+          wasmer deploy --non-interactive --token ${{ secrets.WASMER_TOKEN }}
