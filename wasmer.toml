@@ -2,6 +2,7 @@
 name = "rizkyyanuar/awapsi-prototype"
 version = "0.1.0"
 description = "Laravel App"
+private = true
 
 [dependencies]
 "php/php" = "^8.3"
