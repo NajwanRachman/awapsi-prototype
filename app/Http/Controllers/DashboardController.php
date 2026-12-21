@@ -22,7 +22,7 @@ class DashboardController extends Controller
             $stats = [
                 'total_wasit' => $totalWasit,
                 'wasit_tersedia' => Wasit::where('status_ketersediaan', 'tersedia')->count(),
-                'menunggu_verifikasi' => SuratTugas::where('status_surat', 'Diajukan')->count(),
+                'menunggu_verifikasi' => SuratTugas::whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI)->count(),
                 'surat_terbit' => SuratTugas::where('status_surat', 'Terbit')->count(),
                 'laporan_khusus' => LaporanKhusus::whereIn('status_laporan', ['Dilaporkan', 'Ditinjau'])->count(),
             ];
@@ -40,7 +40,7 @@ class DashboardController extends Controller
                 ->get();
 
             $pengajuanMenunggu = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
-                ->where('status_surat', 'Diajukan')
+                ->whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI)
                 ->latest()
                 ->take(5)
                 ->get();
@@ -75,9 +75,8 @@ class DashboardController extends Controller
         if ($user->isManager()) {
             $stats = [
                 'draft_surat' => SuratTugas::where('status_surat', 'Draft')->count(),
-                'menunggu_verifikasi' => SuratTugas::where('status_surat', 'Diajukan')->count(),
+                'menunggu_verifikasi' => SuratTugas::whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI)->count(),
                 'perlu_revisi' => SuratTugas::where('status_surat', 'Perlu Revisi')->count(),
-                'siap_terbit' => SuratTugas::where('status_surat', 'Disetujui')->count(),
                 'surat_terbit' => SuratTugas::where('status_surat', 'Terbit')->count(),
                 'match_summary_masuk' => LaporanWasit::where('status_laporan', 'Terkirim')->count(),
             ];

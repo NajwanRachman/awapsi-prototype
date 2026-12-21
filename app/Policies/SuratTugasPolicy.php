@@ -51,11 +51,6 @@ class SuratTugasPolicy
         return $user->isKetua() && $suratTugas->bisaDiverifikasi();
     }
 
-    public function publish(User $user, SuratTugas $suratTugas): bool
-    {
-        return $user->isManager() && $suratTugas->bisaDiterbitkan();
-    }
-
     public function download(User $user, SuratTugas $suratTugas): bool
     {
         return $suratTugas->status_surat === 'Terbit' && $this->view($user, $suratTugas);

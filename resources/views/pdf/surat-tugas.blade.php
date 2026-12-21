@@ -78,7 +78,7 @@
     <div class="pengesahan">
         <div class="tanggal">
             Ditetapkan di : Kab. Bandung<br>
-            Pada tanggal : {{ $surat->tanggal_penetapan?->locale('id')->translatedFormat('d F Y') ?? '-' }}
+            Pada tanggal : {{ $surat->tanggal_terbit?->locale('id')->translatedFormat('d F Y') ?? '-' }}
         </div>
         @include('pdf.surat-tugas-ttd')
     </div>

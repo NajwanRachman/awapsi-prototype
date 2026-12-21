@@ -216,64 +216,80 @@ class SuratTugasService
         }
 
         DB::transaction(function () use ($surat, $ketua, $keputusan, $catatan) {
+            $surat = SuratTugas::lockForUpdate()->findOrFail($surat->id);
+            if (! $surat->bisaDiverifikasi()) {
+                throw ValidationException::withMessages(['keputusan' => 'Surat ini sudah diproses.']);
+            }
+
+            $waktu = now();
+            if ($keputusan === 'Disetujui') {
+                $items = $surat->penugasan()->lockForUpdate()->get(['wasit_id', 'peran_wasit'])->toArray();
+                Wasit::whereIn('id', array_column($items, 'wasit_id'))->orderBy('id')->lockForUpdate()->get();
+                $this->validatePenugasan(
+                    $items, $surat->id, $surat->tanggal_mulai->toDateString(), $surat->tanggal_selesai->toDateString()
+                );
+            }
+
             VerifikasiSurat::create([
                 'surat_tugas_id' => $surat->id,
                 'verified_by' => $ketua->id,
                 'status_verifikasi' => $keputusan,
                 'catatan' => $catatan,
-                'tanggal_verifikasi' => now(),
+                'tanggal_verifikasi' => $waktu,
             ]);
 
-            $surat->update([
-                'status_surat' => $keputusan,
-                'tanggal_penetapan' => $keputusan === 'Disetujui' ? now()->toDateString() : $surat->tanggal_penetapan,
-                'nama_penandatangan' => $keputusan === 'Disetujui' ? $ketua->name : $surat->nama_penandatangan,
-            ]);
+            $terbit = $keputusan === 'Disetujui';
+            if ($terbit) {
+                $this->terbitkan($surat, $ketua, $waktu);
+            } else {
+                $surat->update(['status_surat' => 'Perlu Revisi', 'nama_penandatangan' => null]);
+            }
 
             $surat->pembuat?->notify(new AwapsiNotification(
-                $keputusan === 'Disetujui' ? 'Surat Tugas Disetujui Ketua' : 'Surat Tugas Perlu Revisi',
-                $keputusan === 'Disetujui'
-                    ? "Surat tugas '{$surat->nama_pertandingan}' telah disetujui dan siap diterbitkan."
+                $terbit ? 'Surat Tugas Terbit' : 'Surat Tugas Perlu Revisi',
+                $terbit
+                    ? "Ketua menyetujui surat tugas '{$surat->nama_pertandingan}'. Surat {$surat->nomor_surat} telah terbit."
                     : "Surat tugas '{$surat->nama_pertandingan}' dikembalikan untuk revisi: {$catatan}",
-                $keputusan === 'Disetujui' ? 'surat_disetujui' : 'surat_revisi',
+                $terbit ? 'surat_terbit' : 'surat_revisi',
                 route('surat-tugas.show', $surat)
             ));
         });
     }
 
-    public function terbitkan(SuratTugas $surat): void
+    private function terbitkan(SuratTugas $surat, User $ketua, Carbon $waktu): void
     {
-        DB::transaction(function () use ($surat) {
-            $urut = SuratTugas::whereNotNull('nomor_surat')->count() + 1;
-            $bulanRomawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][now()->month - 1];
-            $nomorSurat = sprintf('%03d/ST-WASIT/AWAPSI-KBD/%s/%s', $urut, $bulanRomawi, now()->year);
+        $urut = SuratTugas::whereNotNull('nomor_surat')->count() + 1;
+        $bulanRomawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][$waktu->month - 1];
+        $nomorSurat = sprintf('%03d/ST-WASIT/AWAPSI-KBD/%s/%s', $urut, $bulanRomawi, $waktu->year);
 
-            $surat->update([
-                'nomor_surat' => $surat->nomor_surat ?? $nomorSurat,
-                'tanggal_terbit' => now()->toDateString(),
-                'nama_sekretaris' => $surat->nama_sekretaris ?: 'Ahmad Djohara',
-                'status_surat' => 'Terbit',
-            ]);
+        $surat->update([
+            'nomor_surat' => $surat->nomor_surat ?? $nomorSurat,
+            'nama_penandatangan' => $ketua->name,
+            'tanggal_terbit' => $waktu->toDateString(),
+            'nama_sekretaris' => $surat->nama_sekretaris ?: 'Ahmad Djohara',
+            'status_surat' => 'Terbit',
+        ]);
 
-            $surat->load([
-                'pembuat',
-                'penugasan.wasit.user',
-            ]);
+        $surat->load([
+            'pembuat',
+            'penugasan.wasit.user',
+        ]);
 
-            $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');
-            $path = "surat_tugas/surat-tugas-{$surat->id}.pdf";
-            Storage::disk('public')->put($path, $pdf->output());
-            $surat->update(['file_surat' => $path]);
+        $pdf = Pdf::loadView('pdf.surat-tugas', compact('surat'))->setPaper('a4', 'portrait');
+        $path = "surat_tugas/surat-tugas-{$surat->id}.pdf";
+        if (! Storage::disk('public')->put($path, $pdf->output())) {
+            throw ValidationException::withMessages(['keputusan' => 'PDF gagal disimpan. Surat belum diterbitkan.']);
+        }
+        $surat->update(['file_surat' => $path]);
 
-            $wasitUsers = $surat->penugasan->map(fn ($p) => $p->wasit?->user)->filter()->unique('id');
-            foreach ($wasitUsers as $wasitUser) {
-                $wasitUser->notify(new AwapsiNotification(
-                    'Surat Tugas Resmi Diterbitkan',
-                    "Anda mendapat penugasan resmi pada surat {$surat->nomor_surat}.",
-                    'surat_terbit',
-                    route('surat-tugas.show', $surat)
-                ));
-            }
-        });
+        $wasitUsers = $surat->penugasan->map(fn ($p) => $p->wasit?->user)->filter()->unique('id');
+        foreach ($wasitUsers as $wasitUser) {
+            $wasitUser->notify(new AwapsiNotification(
+                'Surat Tugas Resmi Diterbitkan',
+                "Anda mendapat penugasan resmi pada surat {$surat->nomor_surat}.",
+                'surat_terbit',
+                route('surat-tugas.show', $surat)
+            ));
+        }
     }
 }

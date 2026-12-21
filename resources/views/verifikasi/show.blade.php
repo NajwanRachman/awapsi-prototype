@@ -54,6 +54,10 @@
     @can('verify', $suratTugas)
         <form method="POST" action="{{ route('verifikasi.proses', $suratTugas) }}" class="pt-5 border-t border-[#E2E8F0] space-y-4">
             @csrf
+            @if ($suratTugas->status_surat === 'Disetujui')
+                <p>Surat ini disetujui sebelum penerbitan otomatis berlaku. Periksa kembali data penugasan sebelum menerbitkannya.</p>
+            @endif
+            <p>Jika disetujui, surat langsung terbit dan dapat diunduh oleh wasit yang ditugaskan.</p>
             <div>
                 <label class="block text-xs font-semibold text-[#172B21] mb-1">Catatan Verifikasi (Wajib diisi jika dikembalikan untuk revisi)</label>
                 <textarea name="catatan" rows="3" placeholder="Tuliskan catatan pemeriksaan atau alasan revisi..." class="aw-input">{{ old('catatan') }}</textarea>
@@ -63,7 +67,7 @@
                     Kembalikan untuk Revisi
                 </button>
                 <button type="submit" name="keputusan" value="Disetujui" class="btn-emerald w-full sm:w-auto">
-                    Setujui Surat Tugas
+                    Setujui dan Terbitkan
                 </button>
             </div>
         </form>

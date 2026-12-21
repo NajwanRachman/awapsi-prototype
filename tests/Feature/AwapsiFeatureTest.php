@@ -133,6 +133,30 @@ class AwapsiFeatureTest extends TestCase
         ])->assertSessionHasErrors('penugasan.0');
     }
 
+    public function test_ketua_mengonfirmasi_surat_lama_dan_ketersediaan_diperiksa_ulang(): void
+    {
+        Storage::fake('public');
+        $ketua = User::where('email', 'ketua@awapsi.test')->firstOrFail();
+        $surat = SuratTugas::where('status_surat', 'Diajukan')->firstOrFail();
+        $surat->update(['status_surat' => 'Disetujui']);
+        $this->actingAs($ketua)->get('/verifikasi')->assertSee($surat->nama_pertandingan);
+        $this->get("/verifikasi/{$surat->id}")->assertSee('Setujui dan Terbitkan');
+
+        $wasit = $surat->penugasan->first()->wasit;
+        $wasit->update(['status_ketersediaan' => 'berhalangan']);
+        $url = "/verifikasi/{$surat->id}/proses";
+        $this->post($url, ['keputusan' => 'Disetujui'])->assertSessionHasErrors();
+        $this->assertNull($surat->refresh()->file_surat);
+        $this->assertSame('Disetujui', $surat->status_surat);
+
+        $wasit->update(['status_ketersediaan' => 'tersedia']);
+        $this->post($url, ['keputusan' => 'Disetujui'])->assertRedirect('/verifikasi');
+        $this->assertSame('Terbit', $surat->refresh()->status_surat);
+        foreach ([$surat->pembuat, $wasit->user] as $user) {
+            $this->assertSame('surat_terbit', $user->notifications()->firstOrFail()->data['kategori']);
+        }
+    }
+
     public function test_alur_lengkap_surat_tugas_verifikasi_revisi_penerbitan_dan_pdf(): void
     {
         $manager = User::where('email', 'manager@awapsi.test')->first();
@@ -222,10 +246,14 @@ class AwapsiFeatureTest extends TestCase
             'keputusan' => 'Disetujui',
             'catatan' => 'Sudah sesuai.',
         ])->assertRedirect('/verifikasi');
-        $this->assertEquals('Disetujui', $surat->fresh()->status_surat);
-
-        // Manager terbitkan surat resmi + generate PDF
-        $this->actingAs($manager)->post("/surat-tugas/{$surat->id}/terbitkan")->assertRedirect();
+        $surat->refresh();
+        $this->assertEquals(now()->toDateString(), $surat->tanggal_terbit->toDateString());
+        $this->assertArrayNotHasKey('tanggal_penetapan', $surat->getAttributes());
+        Storage::disk('public')->assertExists($surat->file_surat);
+        $this->actingAs($ketua)->post("/verifikasi/{$surat->id}/proses", [
+            'keputusan' => 'Disetujui',
+        ])->assertForbidden();
+        $this->actingAs($manager)->post("/surat-tugas/{$surat->id}/terbitkan")->assertNotFound();
         $surat->refresh();
         $this->assertEquals('Terbit', $surat->status_surat);
         $this->assertNotNull($surat->nomor_surat);
@@ -432,7 +460,6 @@ class AwapsiFeatureTest extends TestCase
             'catatan' => 'Disetujui.',
         ])->assertRedirect('/verifikasi');
 
-        $this->actingAs($manager)->post("/surat-tugas/{$surat->id}/terbitkan")->assertRedirect();
         $surat->refresh();
         $this->assertEquals('Terbit', $surat->status_surat);
 

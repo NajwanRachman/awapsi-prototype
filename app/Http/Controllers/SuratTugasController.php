@@ -27,9 +27,8 @@ class SuratTugasController extends Controller
 
         $pipelineCounts = [
             'Draft' => SuratTugas::where('status_surat', 'Draft')->count(),
-            'Diajukan' => SuratTugas::where('status_surat', 'Diajukan')->count(),
+            'Diajukan' => SuratTugas::whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI)->count(),
             'Perlu Revisi' => SuratTugas::where('status_surat', 'Perlu Revisi')->count(),
-            'Disetujui' => SuratTugas::where('status_surat', 'Disetujui')->count(),
         ];
 
         $perPage = $this->resolvePerPage($request);
@@ -313,14 +312,6 @@ class SuratTugasController extends Controller
         $this->service->ajukan($suratTugas);
 
         return redirect()->route('surat-tugas.show', $suratTugas)->with('success', 'Surat tugas berhasil diajukan ke Ketua AWAPSI untuk verifikasi.');
-    }
-
-    public function terbitkan(SuratTugas $suratTugas): RedirectResponse
-    {
-        Gate::authorize('publish', $suratTugas);
-        $this->service->terbitkan($suratTugas);
-
-        return redirect()->route('surat-tugas.show', $suratTugas)->with('success', 'Surat tugas resmi berhasil diterbitkan dan siap diunduh.');
     }
 
     public function downloadPdf(SuratTugas $suratTugas): Response

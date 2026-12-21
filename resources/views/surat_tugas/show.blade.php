@@ -38,13 +38,6 @@
                     </form>
                 @endcan
 
-                @can('publish', $suratTugas)
-                    <form method="POST" action="{{ route('surat-tugas.terbitkan', $suratTugas) }}" onsubmit="return confirm('Terbitkan surat tugas resmi beserta PDF?')">
-                        @csrf
-                        <button type="submit" class="btn-emerald">Terbitkan Surat</button>
-                    </form>
-                @endcan
-
                 @can('download', $suratTugas)
                     <a href="{{ route('surat-tugas.pdf', $suratTugas) }}" class="btn-primary">Unduh PDF</a>
                 @endcan
@@ -59,9 +52,8 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 text-xs">
             <div><span class="text-[#64748B] block">Pembuat</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->pembuat?->name }}</span></div>
-            <div><span class="text-[#64748B] block">Tanggal Penetapan</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->tanggal_penetapan?->format('d M Y') ?? '-' }}</span></div>
             <div><span class="text-[#64748B] block">Tanggal Terbit</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->tanggal_terbit?->format('d M Y') ?? '-' }}</span></div>
             <div><span class="text-[#64748B] block">Sekretaris</span><span class="font-semibold text-[#172B21]">{{ $suratTugas->nama_sekretaris ?? 'Ahmad Djohara' }}</span></div>
         </div>

@@ -20,7 +20,7 @@ class VerifikasiSuratController extends Controller
         $search = $this->resolveSearch($request);
 
         $menungguQuery = SuratTugas::with(['pembuat', 'penugasan.wasit.user'])
-            ->where('status_surat', 'Diajukan');
+            ->whereIn('status_surat', SuratTugas::STATUS_VERIFIKASI);
 
         if ($search !== null) {
             $menungguQuery->where(function ($q) use ($search) {
@@ -67,7 +67,7 @@ class VerifikasiSuratController extends Controller
         );
 
         $msg = $validated['keputusan'] === 'Disetujui'
-            ? 'Surat tugas telah disetujui dan siap diterbitkan oleh Manager.'
+            ? 'Surat tugas telah terbit. Manager dan wasit yang ditugaskan telah diberi tahu.'
             : 'Surat tugas dikembalikan kepada Manager untuk direvisi.';
 
         return redirect()->route('verifikasi.index')->with('success', $msg);

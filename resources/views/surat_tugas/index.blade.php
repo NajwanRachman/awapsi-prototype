@@ -18,13 +18,10 @@
                     Perlu Revisi: <strong class="text-rose-700 tabular-nums">{{ $pipelineCounts['Perlu Revisi'] }}</strong>
                 </span>
                 <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
-                    Siap Terbit: <strong class="text-[#166534] tabular-nums">{{ $pipelineCounts['Disetujui'] }}</strong>
-                </span>
-                <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
                     Draft: <strong class="tabular-nums">{{ $pipelineCounts['Draft'] }}</strong>
                 </span>
                 <span class="px-2.5 py-1 rounded border border-[#E2E8F0] bg-white text-[#172B21]">
-                    Diajukan: <strong class="text-[#D4A017] tabular-nums">{{ $pipelineCounts['Diajukan'] }}</strong>
+                    Menunggu verifikasi: <strong class="text-[#D4A017] tabular-nums">{{ $pipelineCounts['Diajukan'] }}</strong>
                 </span>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
@@ -40,7 +37,7 @@
         >
             <select name="status" class="aw-input min-h-[40px]">
                 <option value="">Semua Status</option>
-                @foreach(['Draft', 'Diajukan', 'Perlu Revisi', 'Disetujui'] as $st)
+                @foreach(['Draft', 'Diajukan', 'Perlu Revisi'] as $st)
                     <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
                 @endforeach
             </select>
@@ -87,12 +84,6 @@
                                         <form method="POST" action="{{ route('surat-tugas.ajukan', $surat) }}" class="inline" onsubmit="return confirm('Ajukan surat ini ke Ketua AWAPSI?')">
                                             @csrf
                                             <button type="submit" class="btn-primary py-1 px-2.5 text-xs">Ajukan</button>
-                                        </form>
-                                    @endif
-                                    @if($surat->bisaDiterbitkan())
-                                        <form method="POST" action="{{ route('surat-tugas.terbitkan', $surat) }}" class="inline" onsubmit="return confirm('Terbitkan surat tugas resmi?')">
-                                            @csrf
-                                            <button type="submit" class="btn-emerald py-1 px-2.5 text-xs">Terbitkan</button>
                                         </form>
                                     @endif
                                 </td>

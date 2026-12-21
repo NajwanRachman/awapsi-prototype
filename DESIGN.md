@@ -41,7 +41,7 @@ AWAPSI Kabupaten Bandung mengusung estetika **Enterprise Sports Governance**: te
 | Success / Terbit / Terdokumentasi | `#166534` / `#DCFCE7` | Surat Terbit, Terdokumentasi, Tersedia, Aktif |
 | Warning / Diajukan / Terkirim | `#B45309` / `#FEF3C7` | Menunggu verifikasi, Diajukan, Terkirim, Berhalangan |
 | Danger / Perlu Revisi / Nonaktif | `#BE123C` / `#FFE4E6` | Perlu Revisi, Akun Nonaktif, Kartu Merah, Aksi Hapus |
-| Info / Disetujui / C2 | `#1D4ED8` / `#DBEAFE` | Disetujui (siap terbit), Status Ditinjau |
+| Info / Disetujui / C2 | `#1D4ED8` / `#DBEAFE` | Keputusan verifikasi Disetujui, Status Ditinjau |
 
 ---
 

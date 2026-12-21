@@ -23,7 +23,6 @@ class SuratTugas extends Model
         'tanggal_mulai',
         'tanggal_selesai',
         'tanggal_pembuatan',
-        'tanggal_penetapan',
         'tanggal_terbit',
         'tempat_penugasan',
         'tujuan_penugasan',
@@ -40,7 +39,6 @@ class SuratTugas extends Model
             'tanggal_mulai' => 'date',
             'tanggal_selesai' => 'date',
             'tanggal_pembuatan' => 'date',
-            'tanggal_penetapan' => 'date',
             'tanggal_terbit' => 'date',
             'pernah_diajukan' => 'boolean',
         ];
@@ -81,13 +79,11 @@ class SuratTugas extends Model
         return in_array($this->status_surat, ['Draft', 'Perlu Revisi'], true);
     }
 
+    // Surat yang disetujui sebelum penerbitan otomatis perlu dikonfirmasi Ketua.
+    public const STATUS_VERIFIKASI = ['Diajukan', 'Disetujui'];
+
     public function bisaDiverifikasi(): bool
     {
-        return $this->status_surat === 'Diajukan';
-    }
-
-    public function bisaDiterbitkan(): bool
-    {
-        return $this->status_surat === 'Disetujui';
+        return in_array($this->status_surat, self::STATUS_VERIFIKASI, true);
     }
 }

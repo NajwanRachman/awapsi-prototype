@@ -45,7 +45,6 @@ Route::middleware(['auth', 'role:ketua,manager,wasit'])->group(function () {
         Route::get('/surat-tugas/{suratTugas}/edit', [SuratTugasController::class, 'edit'])->name('surat-tugas.edit');
         Route::put('/surat-tugas/{suratTugas}', [SuratTugasController::class, 'update'])->name('surat-tugas.update');
         Route::post('/surat-tugas/{suratTugas}/ajukan', [SuratTugasController::class, 'ajukan'])->name('surat-tugas.ajukan');
-        Route::post('/surat-tugas/{suratTugas}/terbitkan', [SuratTugasController::class, 'terbitkan'])->name('surat-tugas.terbitkan');
         Route::delete('/surat-tugas/{suratTugas}', [SuratTugasController::class, 'destroy'])->name('surat-tugas.destroy');
     });
 

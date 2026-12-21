@@ -193,11 +193,10 @@
                     <a href="{{ route('surat-tugas.create') }}" class="btn-primary py-1 px-2.5 text-xs">+ Buat Surat Tugas</a>
                 </div>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[#E2E8F0]">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-[#E2E8F0]">
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Draft</div><div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['draft_surat'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Diajukan</div><div class="text-xl font-bold text-[#D4A017] tabular-nums mt-1">{{ $stats['menunggu_verifikasi'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Perlu Revisi</div><div class="text-xl font-bold text-rose-700 tabular-nums mt-1">{{ $stats['perlu_revisi'] }}</div></div>
-                <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Siap Terbit</div><div class="text-xl font-bold text-[#166534] tabular-nums mt-1">{{ $stats['siap_terbit'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Surat Terbit</div><div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['surat_terbit'] }}</div></div>
                 <div class="bg-white p-3.5 sm:p-4"><div class="text-xs text-[#64748B]">Summary Masuk</div><div class="text-xl font-bold text-[#172B21] tabular-nums mt-1">{{ $stats['match_summary_masuk'] }}</div></div>
             </div>
