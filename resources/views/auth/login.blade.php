@@ -49,13 +49,6 @@
                     Masuk
                 </button>
             </form>
-
-            <div class="mt-5 pt-4 border-t border-[#E2E8F0] text-[11px] text-[#64748B] space-y-1 font-mono">
-                <div class="font-sans font-semibold text-[#172B21] mb-1">Akun Demo (password: password)</div>
-                <div>Ketua: ketua@awapsi.test</div>
-                <div>Manager: manager@awapsi.test</div>
-                <div>Wasit: wasit1@awapsi.test - wasit10@awapsi.test</div>
-            </div>
         </div>
     </div>
 </div>
